@@ -25,12 +25,16 @@
     // Сколько раз пробовать добыть одну картинку через сервер
     var IMAGE_MAX_TRIES = 3;
 
-    // Размеры фото. Google отдаёт картинку любого размера из одной и той же ссылки,
-    // а «-rj» перекодирует тяжёлый PNG в лёгкий JPEG: было ~2 МБ, стало ~90 КБ.
-    // Раньше в плитку подставлялись ссылки по 1,8–2 МБ: браузер захлёбывался,
-    // часть фото не грузилась вообще даже через 20 минут.
-    var THUMB_SIZE = 'w400-rj';    // плитка каталога (~30–50 КБ)
-    var LARGE_SIZE = 'w800-rj';    // карточка товара и просмотр на весь экран (~100–130 КБ)
+    // Размеры фото. Google отдаёт картинку любого размера из одной и той же ссылки.
+    // «-rw» — отдаёт WebP (у кадра с прозрачностью без него приходит PNG до 274 КБ),
+    // «-rj» наоборот принудительно перекодирует в JPEG: тот же кадр в 1,5–2 раза тяжелее.
+    // Параметр версии «?v=…» в ссылке сохраняется — он не даёт браузеру взять старый файл.
+    var THUMB_SIZE = 'w700-rw';        // плитка: крупный вариант для src и для широких экранов
+    var THUMB_SIZE_SMALL = 'w400-rw';  // плитка: вариант для узкого экрана (телефон)
+    var LARGE_SIZE = 'w800-rw';        // карточка товара, лайтбокс и резервное фото из ячейки
+    // Сколько места занимает плитка: две колонки на телефоне, ~300 px на широком экране.
+    // По этому значению браузер сам выбирает вариант из srcset.
+    var THUMB_SIZES = '(max-width: 640px) 45vw, 300px';
 
     // Короткие ключи категорий для ссылок: ?cat=sup, ?cat=kayak, ?cat=acc.
     // Латинские, чтобы ссылка оставалась читаемой — русские буквы превращаются
@@ -734,6 +738,29 @@
       return imageCache[product.imageKey] || product.image || imageVariant(product.imageUrl, THUMB_SIZE);
     }
 
+    // Ширина в пикселях из суффикса вида «w700-rw» — для дескриптора «700w» в srcset
+    function sizeWidth(size) {
+      var match = String(size || '').match(/^w(\d+)/);
+      return match ? Number(match[1]) : 0;
+    }
+
+    // Набор вариантов для плитки: телефон берёт лёгкий кадр, широкий экран — крупный.
+    // Если фото уже пришло в base64, вариантов нет — возвращаем пусто и грузим один src.
+    function imageSrcset(product) {
+      if (!product || !product.imageUrl) return '';
+      if (imageCache[product.imageKey] || product.image) return '';
+
+      var small = imageVariant(product.imageUrl, THUMB_SIZE_SMALL);
+      var big = imageVariant(product.imageUrl, THUMB_SIZE);
+      if (!small || !big || small === big) return '';
+
+      var smallWidth = sizeWidth(THUMB_SIZE_SMALL);
+      var bigWidth = sizeWidth(THUMB_SIZE);
+      if (!smallWidth || !bigWidth) return '';
+
+      return small + ' ' + smallWidth + 'w, ' + big + ' ' + bigWidth + 'w';
+    }
+
     // Крупный вариант для карточки товара — если фото уже добыли, берём его
     function imageSrcLarge(product) {
       return imageCache[product.imageKey] || product.image || imageVariant(product.imageUrl, LARGE_SIZE);
@@ -741,11 +768,16 @@
 
     function cardHTML(product) {
       var src = imageSrc(product);
+      var srcset = imageSrcset(product);
       var key = esc(product.imageKey);
       // Фото грузим не сразу, а когда карточка появляется на экране (data-src).
       // Так браузер не запрашивает сто картинок разом и не упирается в лимиты Google.
+      // data-srcset оживает там же, в startImage(): иначе браузер начал бы качать
+      // варианты сразу при разборе страницы и ленивая загрузка перестала бы работать.
       var img = src
-        ? '<img data-src="' + esc(src) + '" alt="' + esc(product.name) + '" decoding="async" data-key="' + key + '">'
+        ? '<img data-src="' + esc(src) + '"' +
+            (srcset ? ' data-srcset="' + esc(srcset) + '" sizes="' + THUMB_SIZES + '"' : '') +
+            ' alt="' + esc(product.name) + '" decoding="async" data-key="' + key + '">'
         : '';
       var code = product.code ? '<span class="card__code">Артикул: ' + esc(product.code) + '</span>' : '';
       // Наличие стоит сразу под артикулом — это первое, что смотрят после названия
@@ -1463,6 +1495,7 @@
         disarmImageWatcher(img);
         img.setAttribute('data-queued', '1');
         img.style.display = '';
+        img.removeAttribute('srcset');   // base64 должен победить набор вариантов
         img.src = dataUrl;
       }
     }
@@ -1497,7 +1530,7 @@
       img.removeAttribute('data-watch');
     }
 
-    // Начинаем загрузку конкретной картинки (data-src -> src)
+    // Начинаем загрузку конкретной картинки (data-src -> src, data-srcset -> srcset)
     function startImage(img) {
       if (!img || img.getAttribute('data-queued') === '1') return;
 
@@ -1505,6 +1538,8 @@
       if (!src) return;
 
       img.setAttribute('data-queued', '1');
+      var srcset = img.getAttribute('data-srcset');
+      if (srcset) img.srcset = srcset;   // браузер сам выберет вариант по sizes
       img.src = src;
       armImageWatcher(img);
     }

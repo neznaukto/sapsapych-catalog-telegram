@@ -30,11 +30,9 @@
     // «-rj» наоборот принудительно перекодирует в JPEG: тот же кадр в 1,5–2 раза тяжелее.
     // Параметр версии «?v=…» в ссылке сохраняется — он не даёт браузеру взять старый файл.
     var THUMB_SIZE = 'w700-rw';        // плитка: крупный вариант для src и для широких экранов
-    var THUMB_SIZE_SMALL = 'w400-rw';  // плитка: вариант для узкого экрана (телефон)
+    var THUMB_SMALL_SIZE = 'w400-rw';  // плитка: вариант для узкого экрана (телефон)
     var LARGE_SIZE = 'w800-rw';        // карточка товара, лайтбокс и резервное фото из ячейки
-    // Сколько места занимает плитка: две колонки на телефоне, ~300 px на широком экране.
-    // По этому значению браузер сам выбирает вариант из srcset.
-    var THUMB_SIZES = '(max-width: 640px) 45vw, 300px';
+    // Место плитки для srcset задано прямо в разметке: (max-width: 640px) 45vw, 280px
 
     // Короткие ключи категорий для ссылок: ?cat=sup, ?cat=kayak, ?cat=acc.
     // Латинские, чтобы ссылка оставалась читаемой — русские буквы превращаются
@@ -46,11 +44,14 @@
       acc: 'Аксессуары', accessories: 'Аксессуары',
       // отопители есть на обоих складах, в ссылках нужен свой короткий ключ
       heater: 'Автономные отопители', heaters: 'Автономные отопители',
-      sail: 'Паруса', sails: 'Паруса'
+      sail: 'Паруса', sails: 'Паруса',
+      // распродажа — не категория таблицы, а срез каталога: ?cat=sale
+      sale: '__sale'
     };
     var KEY_BY_CATEGORY = {
       'Сапборды': 'sup', 'Катамараны': 'kata', 'Каяки': 'kayak', 'Аксессуары': 'acc',
-      'Автономные отопители': 'heater', 'Паруса': 'sail'
+      'Автономные отопители': 'heater', 'Паруса': 'sail',
+      '__sale': 'sale'
     };
 
     // Мини-приложение Telegram: по этим двум значениям собирается прямая ссылка
@@ -177,6 +178,14 @@
     }
 
     // Кнопки категорий собираются по фактическим категориям этого склада
+    // Есть ли на этом складе товары распродажи: от этого зависит чип «Распродажа»
+    function hasSale() {
+      for (var i = 0; i < ALL.length; i++) {
+        if (ALL[i] && ALL[i].sale) return true;
+      }
+      return false;
+    }
+
     function buildChips() {
       if (!chips) return;
       var order = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары'];
@@ -189,10 +198,15 @@
       });
 
       // Если выбранной категории в этом складе нет — возвращаемся ко всем товарам
-      if (category !== 'all' && !seen[category]) category = 'all';
+      if (category !== 'all' && category !== '__sale' && !seen[category]) category = 'all';
 
       var html = '<button class="chip' + (category === 'all' ? ' is-active' : '') +
         '" type="button" data-cat="all">Все</button>';
+      // «Распродажа» — сразу после «Все» и только если распродажа на складе есть
+      if (hasSale()) {
+        html += '<button class="chip' + (category === '__sale' ? ' is-active' : '') +
+          '" type="button" data-cat="__sale">Распродажа</button>';
+      }
       for (var i = 0; i < order.length; i++) {
         var name = order[i];
         if (!seen[name]) continue;   // категории, которой на этом складе нет, не показываем
@@ -738,27 +752,17 @@
       return imageCache[product.imageKey] || product.image || imageVariant(product.imageUrl, THUMB_SIZE);
     }
 
-    // Ширина в пикселях из суффикса вида «w700-rw» — для дескриптора «700w» в srcset
-    function sizeWidth(size) {
-      var match = String(size || '').match(/^w(\d+)/);
-      return match ? Number(match[1]) : 0;
-    }
-
     // Набор вариантов для плитки: телефон берёт лёгкий кадр, широкий экран — крупный.
     // Если фото уже пришло в base64, вариантов нет — возвращаем пусто и грузим один src.
-    function imageSrcset(product) {
+    function imageSrcSet(product) {
       if (!product || !product.imageUrl) return '';
       if (imageCache[product.imageKey] || product.image) return '';
 
-      var small = imageVariant(product.imageUrl, THUMB_SIZE_SMALL);
+      var small = imageVariant(product.imageUrl, THUMB_SMALL_SIZE);
       var big = imageVariant(product.imageUrl, THUMB_SIZE);
       if (!small || !big || small === big) return '';
 
-      var smallWidth = sizeWidth(THUMB_SIZE_SMALL);
-      var bigWidth = sizeWidth(THUMB_SIZE);
-      if (!smallWidth || !bigWidth) return '';
-
-      return small + ' ' + smallWidth + 'w, ' + big + ' ' + bigWidth + 'w';
+      return small + ' 400w, ' + big + ' 700w';
     }
 
     // Крупный вариант для карточки товара — если фото уже добыли, берём его
@@ -768,7 +772,7 @@
 
     function cardHTML(product) {
       var src = imageSrc(product);
-      var srcset = imageSrcset(product);
+      var srcSet = imageSrcSet(product);
       var key = esc(product.imageKey);
       // Фото грузим не сразу, а когда карточка появляется на экране (data-src).
       // Так браузер не запрашивает сто картинок разом и не упирается в лимиты Google.
@@ -776,10 +780,14 @@
       // варианты сразу при разборе страницы и ленивая загрузка перестала бы работать.
       var img = src
         ? '<img data-src="' + esc(src) + '"' +
-            (srcset ? ' data-srcset="' + esc(srcset) + '" sizes="' + THUMB_SIZES + '"' : '') +
+            (srcSet ? ' data-srcset="' + esc(srcSet) + '" sizes="(max-width: 640px) 45vw, 280px"' : '') +
             ' alt="' + esc(product.name) + '" decoding="async" data-key="' + key + '">'
         : '';
       var code = product.code ? '<span class="card__code">Артикул: ' + esc(product.code) + '</span>' : '';
+      // Товары распродажи помечаем в той же строке, где артикул
+      var saleBadge = product.sale
+        ? '<span class="card__badge card__badge--sale">Распродажа</span>'
+        : '';
       // Наличие стоит сразу под артикулом — это первое, что смотрят после названия
       var stockText = product.stock
         ? 'В наличии · ' + esc(formatNumber(product.stock)) + ' шт.'
@@ -795,7 +803,7 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M12 3 3 7.5l9 4.5 9-4.5L12 3Z"/><path d="m3 12.5 9 4.5 9-4.5"/></svg>' +
         'Двухслойный</span>';
-      var meta = '<div class="card__meta">' + code + badge + '</div>';
+      var meta = '<div class="card__meta">' + code + saleBadge + badge + '</div>';
 
       // Цены как в карточке товара: за 1 штуку слева, опт справа, подписи под числами.
       // Наличие — под ценами, за разделительной линией
@@ -883,7 +891,9 @@
       var needle = query.trim().toLowerCase();
 
       var list = ALL.filter(function (product) {
-        var byCategory = category === 'all' || product.category === category;
+        var byCategory = category === '__sale'
+          ? !!product.sale
+          : (category === 'all' || product.category === category);
         if (!byCategory) return false;
         if (!needle) return true;
 
@@ -897,14 +907,17 @@
       }
 
       if (!list.length) {
-        showState('По вашему запросу ничего не найдено');
+        showState(category === '__sale'
+          ? 'Распродажа пока не объявлена'
+          : 'По вашему запросу ничего не найдено');
         return;
       }
 
       stateBox.className = 'state is-hidden';
       stateBox.innerHTML = '';
       grid.innerHTML = list.map(cardHTML).join('');
-      counter.textContent = 'Показано: ' + list.length + ' из ' + ALL.length;
+      counter.textContent = (category === '__sale' ? 'Распродажа: ' : 'Показано: ') +
+        list.length + ' из ' + ALL.length;
       observeImages(grid);   // фото подгружаем по мере появления карточек на экране
     }
 
@@ -1538,8 +1551,8 @@
       if (!src) return;
 
       img.setAttribute('data-queued', '1');
-      var srcset = img.getAttribute('data-srcset');
-      if (srcset) img.srcset = srcset;   // браузер сам выберет вариант по sizes
+      var srcSet = img.getAttribute('data-srcset');
+      if (srcSet) img.srcset = srcSet;   // браузер сам выберет вариант по sizes
       img.src = src;
       armImageWatcher(img);
     }

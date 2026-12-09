@@ -17,7 +17,7 @@ const WAREHOUSES = [
   { key: 'bl', title: 'Балашиха' },
   { key: 'vl', title: 'Владивосток' },
 ];
-const CATEGORIES = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары', 'Автономные отопители'];
+const CATEGORIES = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары для SUP', 'Автономные отопители'];
 
 fs.mkdirSync(OUT, { recursive: true });
 

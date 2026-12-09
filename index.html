@@ -1246,7 +1246,7 @@
           <button class="chip" type="button" data-cat="Сапборды">Сапборды</button>
           <button class="chip" type="button" data-cat="Катамараны">Катамараны</button>
           <button class="chip" type="button" data-cat="Каяки">Каяки</button>
-          <button class="chip" type="button" data-cat="Аксессуары">Аксессуары</button>
+          <button class="chip" type="button" data-cat="Аксессуары для SUP">Аксессуары для SUP</button>
           <button class="chip" type="button" data-cat="Автономные отопители">Автономные отопители</button>
         </div>
       </div>
@@ -1446,6 +1446,28 @@
     var LARGE_SIZE = 'w800-rw';        // карточка товара, лайтбокс и резервное фото из ячейки
     // Место плитки для srcset задано прямо в разметке: (max-width: 640px) 45vw, 280px
 
+    // Полные названия категорий. В таблице и в старом API часть категорий
+    // называется коротко, а покупателю показываем полное имя.
+    var CATEGORY_FULL = {
+      'Аксессуары': 'Аксессуары для SUP',
+      'Отопители': 'Автономные отопители'
+    };
+
+    function categoryName(value) {
+      var raw = String(value || '').trim();
+      if (!raw) return '';
+      return CATEGORY_FULL[raw] || raw;
+    }
+
+    // Приводим категории товаров к полным названиям — и в свежих данных, и в кэше
+    function normalizeProducts(list) {
+      if (!Array.isArray(list)) return [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i]) list[i].category = categoryName(list[i].category);
+      }
+      return list;
+    }
+
     // Короткие ключи категорий для ссылок: ?cat=sup, ?cat=kayak, ?cat=acc.
     // Латинские, чтобы ссылка оставалась читаемой — русские буквы превращаются
     // в %D0%A1%D0%B0%D0%BF…, такое и скопировать неудобно.
@@ -1453,7 +1475,7 @@
       sup: 'Сапборды', saps: 'Сапборды', boards: 'Сапборды',
       kata: 'Катамараны', catamaran: 'Катамараны', katamarans: 'Катамараны',
       kayak: 'Каяки', kayaks: 'Каяки',
-      acc: 'Аксессуары', accessories: 'Аксессуары',
+      acc: 'Аксессуары для SUP', accessories: 'Аксессуары для SUP',
       // отопители есть на обоих складах, в ссылках нужен свой короткий ключ
       heater: 'Автономные отопители', heaters: 'Автономные отопители',
       sail: 'Паруса', sails: 'Паруса',
@@ -1461,7 +1483,7 @@
       sale: '__sale'
     };
     var KEY_BY_CATEGORY = {
-      'Сапборды': 'sup', 'Катамараны': 'kata', 'Каяки': 'kayak', 'Аксессуары': 'acc',
+      'Сапборды': 'sup', 'Катамараны': 'kata', 'Каяки': 'kayak', 'Аксессуары для SUP': 'acc',
       'Автономные отопители': 'heater', 'Паруса': 'sail',
       '__sale': 'sale'
     };
@@ -1600,7 +1622,7 @@
 
     function buildChips() {
       if (!chips) return;
-      var order = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары'];
+      var order = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары для SUP'];
       var seen = {};
       ALL.forEach(function (item) {
         var name = String(item.category || '').trim();
@@ -2842,10 +2864,13 @@
       var lower = raw.toLowerCase();
       if (CATEGORY_BY_KEY[lower]) return CATEGORY_BY_KEY[lower];
 
-      var names = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары', 'Автономные отопители', 'Паруса'];
+      var names = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары для SUP', 'Автономные отопители', 'Паруса'];
       for (var i = 0; i < names.length; i++) {
         if (names[i].toLowerCase() === lower) return names[i];
       }
+      // старая ссылка с коротким именем: ?cat=Аксессуары или ?cat=Отопители
+      var full = categoryName(raw);
+      if (full !== raw) return full;
       return '';
     }
 
@@ -3068,7 +3093,7 @@
     }
 
     function applyProducts(products) {
-      ALL = Array.isArray(products) ? products : [];
+      ALL = normalizeProducts(Array.isArray(products) ? products : []);
       writeCache(ALL);
       buildChips();
       syncWarehouses();
@@ -3127,7 +3152,7 @@
 
         if (cached) {
           // Мгновенный показ из кэша браузера, без обращения к Google
-          ALL = cached.products;
+          ALL = normalizeProducts(cached.products);
           buildChips();        // категории — по данным этого склада, а не из HTML
           syncChips();         // активная категория могла прийти из ссылки
           syncWarehouses();

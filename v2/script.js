@@ -26,35 +26,12 @@
     var IMAGE_MAX_TRIES = 3;
 
     // Размеры фото. Google отдаёт картинку любого размера из одной и той же ссылки.
-    // «-rw» — отдаёт WebP (у кадра с прозрачностью без него приходит PNG до 274 КБ),
-    // «-rj» наоборот принудительно перекодирует в JPEG: тот же кадр в 1,5–2 раза тяжелее.
-    // Параметр версии «?v=…» в ссылке сохраняется — он не даёт браузеру взять старый файл.
-    var THUMB_SIZE = 'w700-rw';        // плитка: крупный вариант для src и для широких экранов
-    var THUMB_SMALL_SIZE = 'w400-rw';  // плитка: вариант для узкого экрана (телефон)
-    var LARGE_SIZE = 'w800-rw';        // карточка товара, лайтбокс и резервное фото из ячейки
-    // Место плитки для srcset задано прямо в разметке: (max-width: 640px) 45vw, 280px
-
-    // Полные названия категорий. В таблице и в старом API часть категорий
-    // называется коротко, а покупателю показываем полное имя.
-    var CATEGORY_FULL = {
-      'Аксессуары': 'Аксессуары для SUP',
-      'Отопители': 'Автономные отопители'
-    };
-
-    function categoryName(value) {
-      var raw = String(value || '').trim();
-      if (!raw) return '';
-      return CATEGORY_FULL[raw] || raw;
-    }
-
-    // Приводим категории товаров к полным названиям — и в свежих данных, и в кэше
-    function normalizeProducts(list) {
-      if (!Array.isArray(list)) return [];
-      for (var i = 0; i < list.length; i++) {
-        if (list[i]) list[i].category = categoryName(list[i].category);
-      }
-      return list;
-    }
+    // Нюанс: без флага формата он выбирает его сам, и для картинок с прозрачностью
+    // отдаёт PNG — до 371 КБ на плитку. Флаг «-rw» жёстко требует WebP (и он же
+    // примерно на четверть легче). «-rj» наоборот заставлял JPEG, поэтому не используется.
+    var THUMB_SMALL_SIZE = 'w400-rw';  // плитка на телефоне (WebP, ~15 КБ)
+    var THUMB_SIZE = 'w700-rw';        // плитка на retina и шире (WebP, ~27 КБ)
+    var LARGE_SIZE = 'w800-rw';        // карточка товара и просмотр на весь экран (WebP, ~34 КБ)
 
     // Короткие ключи категорий для ссылок: ?cat=sup, ?cat=kayak, ?cat=acc.
     // Латинские, чтобы ссылка оставалась читаемой — русские буквы превращаются
@@ -67,7 +44,7 @@
       // отопители есть на обоих складах, в ссылках нужен свой короткий ключ
       heater: 'Автономные отопители', heaters: 'Автономные отопители',
       sail: 'Паруса', sails: 'Паруса',
-      // распродажа — не категория таблицы, а срез каталога: ?cat=sale
+      // «Распродажа» — не категория листа, а подборка по флагу sale
       sale: '__sale'
     };
     var KEY_BY_CATEGORY = {
@@ -94,9 +71,6 @@
     var WAREHOUSE_TITLE = '<?= warehouseTitle ?>';
     // Абсолютный адрес приложения: внутри фрейма Apps Script относительные ссылки не работают
     var BASE_URL = '<?= baseUrl ?>';
-    // Адрес, по которому живут данные (?api=…). На Apps Script это тот же адрес,
-    // в статической сборке для GitHub — адрес скрипта с данными.
-    var API_URL = '<?= apiUrl ?>' || BASE_URL;
 
     // Страница отдаётся напрямую (ContentService), поэтому google.script.run нет:
     // данные забираем JSONP-запросом к тому же приложению (тег script обходит CORS).
@@ -132,8 +106,8 @@
         if (onFail) onFail(new Error('не удалось связаться с сервером'));
       };
 
-      var separator = API_URL.indexOf('?') === -1 ? '?' : '&';
-      script.src = API_URL + separator + query.join('&');
+      var separator = BASE_URL.indexOf('?') === -1 ? '?' : '&';
+      script.src = BASE_URL + separator + query.join('&');
       document.head.appendChild(script);
 
       window.setTimeout(function () {
@@ -150,7 +124,7 @@
       if (!key || key === WAREHOUSE) return;
 
       WAREHOUSE = key;
-      var titles = { bl: 'Балашиха', vl: 'Владивосток' };
+      var titles = { bl: 'Балашиха', vl: 'Владивосток', kt: 'Москва(Котельники)' };
       WAREHOUSE_TITLE = titles[key] || key;
 
       // Сбрасываем состояние каталога и кэш картинок прошлого склада
@@ -199,8 +173,8 @@
       }
     }
 
-    // Кнопки категорий собираются по фактическим категориям этого склада
-    // Есть ли на этом складе товары распродажи: от этого зависит чип «Распродажа»
+    // Есть ли на этом складе товары в распродаже (колонка «Распродажа» = «да»).
+    // В Балашихе таких нет — там чип «Распродажа» не появляется вовсе.
     function hasSale() {
       for (var i = 0; i < ALL.length; i++) {
         if (ALL[i] && ALL[i].sale) return true;
@@ -208,9 +182,10 @@
       return false;
     }
 
+    // Кнопки категорий собираются по фактическим категориям этого склада
     function buildChips() {
       if (!chips) return;
-      var order = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары для SUP'];
+      var order = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары для SUP', 'Автономные отопители', 'Паруса'];
       var seen = {};
       ALL.forEach(function (item) {
         var name = String(item.category || '').trim();
@@ -224,7 +199,7 @@
 
       var html = '<button class="chip' + (category === 'all' ? ' is-active' : '') +
         '" type="button" data-cat="all">Все</button>';
-      // «Распродажа» — сразу после «Все» и только если распродажа на складе есть
+      // Подборка «Распродажа» — только там, где реально есть помеченные товары
       if (hasSale()) {
         html += '<button class="chip' + (category === '__sale' ? ' is-active' : '') +
           '" type="button" data-cat="__sale">Распродажа</button>';
@@ -774,16 +749,13 @@
       return imageCache[product.imageKey] || product.image || imageVariant(product.imageUrl, THUMB_SIZE);
     }
 
-    // Набор вариантов для плитки: телефон берёт лёгкий кадр, широкий экран — крупный.
-    // Если фото уже пришло в base64, вариантов нет — возвращаем пусто и грузим один src.
+    // Варианты для адаптивной плитки: телефон берёт 400 px, retina и десктоп — 700.
+    // ?v=… сохраняется в каждой ссылке, иначе браузер подставит старую копию из кэша.
     function imageSrcSet(product) {
-      if (!product || !product.imageUrl) return '';
       if (imageCache[product.imageKey] || product.image) return '';
-
       var small = imageVariant(product.imageUrl, THUMB_SMALL_SIZE);
       var big = imageVariant(product.imageUrl, THUMB_SIZE);
       if (!small || !big || small === big) return '';
-
       return small + ' 400w, ' + big + ' 700w';
     }
 
@@ -794,19 +766,17 @@
 
     function cardHTML(product) {
       var src = imageSrc(product);
-      var srcSet = imageSrcSet(product);
       var key = esc(product.imageKey);
       // Фото грузим не сразу, а когда карточка появляется на экране (data-src).
       // Так браузер не запрашивает сто картинок разом и не упирается в лимиты Google.
-      // data-srcset оживает там же, в startImage(): иначе браузер начал бы качать
-      // варианты сразу при разборе страницы и ленивая загрузка перестала бы работать.
+      var srcSet = imageSrcSet(product);
       var img = src
         ? '<img data-src="' + esc(src) + '"' +
-            (srcSet ? ' data-srcset="' + esc(srcSet) + '" sizes="(max-width: 640px) 45vw, 280px"' : '') +
-            ' alt="' + esc(product.name) + '" decoding="async" data-key="' + key + '">'
+          (srcSet ? ' data-srcset="' + esc(srcSet) + '" sizes="(max-width: 640px) 45vw, 280px"' : '') +
+          ' alt="' + esc(product.name) + '" decoding="async" data-key="' + key + '">'
         : '';
       var code = product.code ? '<span class="card__code">Артикул: ' + esc(product.code) + '</span>' : '';
-      // Товары распродажи помечаем в той же строке, где артикул
+      // «Распродажа»: сервер отдаёт sale:true, когда в колонке F стоит «да»
       var saleBadge = product.sale
         ? '<span class="card__badge card__badge--sale">Распродажа</span>'
         : '';
@@ -913,6 +883,7 @@
       var needle = query.trim().toLowerCase();
 
       var list = ALL.filter(function (product) {
+        // «Распродажа» — подборка по флагу sale, а не по названию листа
         var byCategory = category === '__sale'
           ? !!product.sale
           : (category === 'all' || product.category === category);
@@ -1314,7 +1285,7 @@
         var token = tokens[i];
         if (token === 'debug') { result.debug = true; continue; }
         if (token === 'cat') { mode = 'cat'; continue; }
-        if (token === 'bl' || token === 'vl') { result.warehouse = token; mode = ''; continue; }
+        if (token === 'bl' || token === 'vl' || token === 'kt') { result.warehouse = token; mode = ''; continue; }
         if (mode === 'cat') { result.category = token; mode = ''; continue; }
         // всё остальное считаем артикулом (у нас они числовые)
         if (/^[0-9]{2,12}$/.test(token)) result.product = token;
@@ -1392,7 +1363,7 @@
 
       if (parsed.warehouse && parsed.warehouse !== WAREHOUSE) {
         WAREHOUSE = parsed.warehouse;
-        WAREHOUSE_TITLE = { bl: 'Балашиха', vl: 'Владивосток' }[WAREHOUSE] || WAREHOUSE;
+        WAREHOUSE_TITLE = { bl: 'Балашиха', vl: 'Владивосток', kt: 'Москва(Котельники)' }[WAREHOUSE] || WAREHOUSE;
         ALL = [];
         imageCache = {};
         requestedKeys = {};
@@ -1456,29 +1427,12 @@
       for (var i = 0; i < names.length; i++) {
         if (names[i].toLowerCase() === lower) return names[i];
       }
-      // старая ссылка с коротким именем: ?cat=Аксессуары или ?cat=Отопители
-      var full = categoryName(raw);
-      if (full !== raw) return full;
       return '';
     }
 
     // Применяет параметры из адреса: сначала категория, потом открытый товар
     function applyLocationParams(location) {
       var params = (location && location.parameter) || {};
-
-      // Склад из адреса (?w=vl). На Apps Script его уже учёл сервер, поэтому
-      // сработает только если значения расходятся (статическая сборка, смена ссылки).
-      var wantedWarehouse = String(params.w || '').toLowerCase();
-      if (wantedWarehouse && wantedWarehouse !== WAREHOUSE && (wantedWarehouse === 'bl' || wantedWarehouse === 'vl')) {
-        WAREHOUSE = wantedWarehouse;
-        WAREHOUSE_TITLE = { bl: 'Балашиха', vl: 'Владивосток' }[WAREHOUSE] || WAREHOUSE;
-        ALL = [];
-        imageCache = {};
-        requestedKeys = {};
-        pendingKeys = [];
-        retryKeys = [];
-        if (retryTimer) { window.clearTimeout(retryTimer); retryTimer = 0; }
-      }
 
       var chosen = categoryFromKey(params.cat);
       if (chosen && chosen !== category) {
@@ -1568,7 +1522,7 @@
       img.removeAttribute('data-watch');
     }
 
-    // Начинаем загрузку конкретной картинки (data-src -> src, data-srcset -> srcset)
+    // Начинаем загрузку конкретной картинки (data-src -> src)
     function startImage(img) {
       if (!img || img.getAttribute('data-queued') === '1') return;
 
@@ -1577,7 +1531,7 @@
 
       img.setAttribute('data-queued', '1');
       var srcSet = img.getAttribute('data-srcset');
-      if (srcSet) img.srcset = srcSet;   // браузер сам выберет вариант по sizes
+      if (srcSet) img.srcset = srcSet;   // браузер сам выберет 400w или 700w по sizes
       img.src = src;
       armImageWatcher(img);
     }
@@ -1681,7 +1635,7 @@
     }
 
     function applyProducts(products) {
-      ALL = normalizeProducts(Array.isArray(products) ? products : []);
+      ALL = Array.isArray(products) ? products : [];
       writeCache(ALL);
       buildChips();
       syncWarehouses();
@@ -1740,7 +1694,7 @@
 
         if (cached) {
           // Мгновенный показ из кэша браузера, без обращения к Google
-          ALL = normalizeProducts(cached.products);
+          ALL = cached.products;
           buildChips();        // категории — по данным этого склада, а не из HTML
           syncChips();         // активная категория могла прийти из ссылки
           syncWarehouses();

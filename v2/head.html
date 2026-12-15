@@ -384,6 +384,9 @@
     }
     .card__badge svg { width: 13px; height: 13px; display: block; }
     .card__badge.is-hidden { display: none; }
+    /* Бейдж «Распродажа»: акцентный, стоит сразу после артикула.
+       margin-left: 0 перебивает правило .card__meta .card__badge, которое
+       прижимает значок слоёв к правому краю. */
     .card__meta .card__badge--sale { margin-left: 0; background: #ffe7df; color: #b23c0d; }
 
     .card__specs { font-size: 12.5px; font-weight: 600; color: #4d6b60; }

@@ -4,9 +4,9 @@
 // приходят JSONP-запросами к скрипту Apps Script (?api=…).
 import fs from 'node:fs';
 
-const DIR = 'sup-catalog';
+const DIR = 'Сапсапыч/Приложение и база данных/приложение Google Script';
 const V2 = `${DIR}/v2`;
-const OUT = `${DIR}/dist`;
+const OUT = 'Сапсапыч/Приложение и база данных/приложение Telegramm/dist';
 const FIRST = `${DIR}/templates/Первый/Index.html`;
 
 // Адрес скрипта, который отдаёт данные (?api=products, ?api=images)
@@ -16,8 +16,9 @@ const DEFAULT_WAREHOUSE = 'bl';
 const WAREHOUSES = [
   { key: 'bl', title: 'Балашиха' },
   { key: 'vl', title: 'Владивосток' },
+  { key: 'kt', title: 'Москва(Котельники)' },
 ];
-const CATEGORIES = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары для SUP', 'Автономные отопители'];
+const CATEGORIES = ['Сапборды', 'Катамараны', 'Каяки', 'Аксессуары', 'Автономные отопители'];
 
 fs.mkdirSync(OUT, { recursive: true });
 

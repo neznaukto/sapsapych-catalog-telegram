@@ -1334,7 +1334,7 @@ color-scheme:light;
 <label class="sort-wrap"><span class="sort-label">Сортировка</span>
 <span class="select-shell">
 <select id="sortSelect" aria-label="Сортировка каталога">
-<option value="default">По порядку</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option>
+<option value="default">По умолчанию</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option>
 <option value="name-asc">По названию (А–Я)</option><option value="name-desc">По названию (Я–А)</option>
 <option value="art-asc">По артикулу</option>
 </select>
@@ -2288,7 +2288,8 @@ el.filtersBadge.hidden=n===0;el.filtersBadge.textContent=n;
 }
 
 /* ================= Карточки витрины ================= */
-function layersHTML(p){return p.layers?'<span class="layers-chip">'+esc(p.layers)+'</span>':'';}
+function isTwoLayer(v){var s=String(v==null?'':v).trim().toLowerCase();return /^(двух|дву|2)[\s-]?слойн/.test(s);}
+function layersHTML(p){return isTwoLayer(p.layers)?'<span class="layers-chip">'+esc(p.layers)+'</span>':'';}
 function saleChipHTML(p){return p.sale?'<span class="sale-chip">Распродажа'+(p.oldPrice?' −'+Math.round((1-p.price/p.oldPrice)*100)+'%':'')+'</span>':'';}
 function artCopyHTML(p,sm){return '<button class="art-copy'+(sm?' sm':'')+'" data-action="copy-art" data-art="'+esc(p.art)+'" title="Скопировать артикул">Артикул: <b>'+esc(p.art)+'</b>'+icon('copy')+'</button>';}
 /* Витрина: только Габариты и Максимальная нагрузка */
@@ -2406,7 +2407,7 @@ var specs=[];
 if(p.dimsLabel)specs.push(['Габариты',esc(p.dimsLabel),'ruler']);
 if(p.load)specs.push(['Нагрузка',fmtDim(p.load)+' кг','users']);
 if(p.brand)specs.push(['Бренд',esc(p.brand),'tag']);
-if(p.layers)specs.push(['Материал',esc(p.layers),'box']);
+if(isTwoLayer(p.layers))specs.push(['Материал',esc(p.layers),'box']);
 var specsHtml=specs.map(function(s){return '<div class="pspec"><div class="pspec-val">'+s[1]+'</div><div class="pspec-label">'+icon(s[2])+s[0]+'</div></div>';}).join('');
 var kitHtml=p.equipment?'<h4>Комплектация</h4><div class="kit-list">'+p.equipment.split(/[,;]/).map(function(s){return s.trim();}).filter(Boolean).map(function(k){return '<span class="kit-item">'+icon('check')+esc(k)+'</span>';}).join('')+'</div>':'';
 var priceGrid='<div class="pd-price-grid'+(p.sale?' single':'')+'">'
@@ -3248,7 +3249,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.1';
+var APP_VERSION='1.2.2';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

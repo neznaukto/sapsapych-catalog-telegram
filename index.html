@@ -1334,7 +1334,7 @@ color-scheme:light;
 <label class="sort-wrap"><span class="sort-label">Сортировка</span>
 <span class="select-shell">
 <select id="sortSelect" aria-label="Сортировка каталога">
-<option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option>
+<option value="default">По порядку</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option>
 <option value="name-asc">По названию (А–Я)</option><option value="name-desc">По названию (Я–А)</option>
 <option value="art-asc">По артикулу</option>
 </select>
@@ -1804,7 +1804,7 @@ var state={
 products:[],loading:true,dataError:null,_deep:false,_art:null,_artTriedOther:false,
 warehouse:lsGet(LS.wh,'bal'),search:'',cat:'all',sub:'all',
 price:[0,100000],priceTouched:false,bounds:[0,100000],favOnly:false,
-sort:'price-asc',view:lsGet(LS.view,'grid'),limit:PAGE_SIZE,
+sort:'default',view:lsGet(LS.view,'grid'),limit:PAGE_SIZE,
 cf:{},fbounds:{},brandQuery:'',
 favorites:{},favCount:0,cart:lsGet(LS.cart,[]),savedViews:lsGet(LS.views,[]),
 selected:{},selCount:0,theme:lsGet(LS.theme,'light'),
@@ -1909,7 +1909,7 @@ return true;
 var SORTS={'price-asc':function(a,b){return a.price-b.price;},'price-desc':function(a,b){return b.price-a.price;},'name-asc':function(a,b){return a.name.localeCompare(b.name,'ru');},'name-desc':function(a,b){return b.name.localeCompare(a.name,'ru');},'art-asc':function(a,b){return a.art.localeCompare(b.art,'ru',{numeric:true});}};
 function getFiltered(){
 var list=baseList().filter(function(p){return passGlobal(p)&&passCat(p,null);});
-list.sort(SORTS[state.sort]||SORTS['price-asc']);
+var cmp=SORTS[state.sort];if(cmp)list.sort(cmp);
 return list;
 }
 function facetCount(key){return baseList().filter(function(p){return passGlobal(p)&&passCat(p,key);}).length;}
@@ -1924,7 +1924,7 @@ if(u.get('view')==='table')o.view='table';
 if(u.get('cat')&&CAT_LABEL[u.get('cat')]&&u.get('cat')!=='all')o.cat=u.get('cat');
 if(u.get('sub')==='sale')o.sub='sale';
 if(u.get('q'))o.q=u.get('q');
-if(u.get('sort')&&SORTS[u.get('sort')])o.sort=u.get('sort');
+if(u.get('sort')&&(u.get('sort')==='default'||SORTS[u.get('sort')]))o.sort=u.get('sort');
 function rng(v){var m=String(v||'').split('-');if(m.length===2&&isFinite(+m[0])&&isFinite(+m[1]))return[+m[0],+m[1]];return null;}
 if(rng(u.get('p')))o.p=rng(u.get('p'));
 o.ranges={};
@@ -1944,7 +1944,6 @@ if(state.view!=='grid')u.set('view',state.view);
 if(state.cat!=='all')u.set('cat',state.cat);
 if(state.sub==='sale')u.set('sub','sale');
 if(state.search)u.set('q',state.search);
-if(state.sort!=='price-asc')u.set('sort',state.sort);
 if(priceNarrowed())u.set('p',state.price[0]+'-'+state.price[1]);
 defsForCat().forEach(function(def){
 var sel=state.cf[def.key];
@@ -2979,7 +2978,7 @@ state.search=v.search||'';
 state.price=[clamp(v.price&&v.price[0]!=null?v.price[0]:state.bounds[0],state.bounds[0],state.bounds[1]),clamp(v.price&&v.price[1]!=null?v.price[1]:state.bounds[1],state.bounds[0],state.bounds[1])];
 if(state.price[0]>state.price[1])state.price=state.bounds.slice();
 state.favOnly=!!v.favOnly;state.priceTouched=true;
-state.sort=SORTS[v.sort]?v.sort:'price-asc';
+state.sort=(v.sort==='default'||SORTS[v.sort])?v.sort:'default';
 state.cf={};recomputeBounds();
 if(v.cf){
 defsForCat().forEach(function(def){
@@ -3249,7 +3248,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.0';
+var APP_VERSION='1.2.1';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

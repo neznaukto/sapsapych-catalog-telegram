@@ -9,6 +9,18 @@
 
 ---
 
+## 1.2.3 (build 150) — 2026-12-24
+
+Ссылки на GAS-приложение каталога с параметрами (`/exec?wh=…&cat=…`) снова работают:
+
+- `Code.gs` (`doGet`): параметры `wh` (или `w`), `cat`, `art`, `q`, `sort`, `view`, `sub`
+  внедряются в HTML стартовым объектом `window.__BOOT_PARAMS__` (перед `</head>`) —
+  в iframe-песочнице `googleusercontent.com` у страницы пустой `location.search`;
+- `Index.html` (`readUrl`): если `location.search` пуст — параметры берутся из
+  `window.__BOOT_PARAMS__` (приоритет у `location.search` — GitHub Pages и `?raw=1` без изменений);
+- `wh` в URL понимает сокращения: `vl` → Владивосток (`vld`), `bl` → Балашиха (`bal`) — через `WH_ALIASES`;
+- `art` из параметров открывает карточку товара.
+
 ## 1.2.2 (build 149) — 2026-12-19
 
 Две правки витрины:

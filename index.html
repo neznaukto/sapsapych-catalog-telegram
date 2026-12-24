@@ -1918,8 +1918,13 @@ function optionFacet(def,val){return baseList().filter(function(p){return passGl
 /* ================= URL-состояние ================= */
 function readUrl(){
 try{
-var u=new URLSearchParams(location.search),o={};
-if(u.get('wh')&&WAREHOUSES[u.get('wh')])o.wh=u.get('wh');
+var u=new URLSearchParams(location.search);
+/* В iframe-песочнице Google Apps Script (userCodeAppPanel) у страницы нет query string —
+   параметры запуска (wh/cat/art/…) приходят с сервера в window.__BOOT_PARAMS__.
+   Если location.search не пуст (GitHub Pages, ?raw=1) — он в приоритете. */
+if(!location.search&&window.__BOOT_PARAMS__){try{var bp=window.__BOOT_PARAMS__,parts=[];for(var bk in bp){if(Object.prototype.hasOwnProperty.call(bp,bk)&&bp[bk]!==''&&bp[bk]!=null)parts.push(encodeURIComponent(bk)+'='+encodeURIComponent(bp[bk]));}if(parts.length)u=new URLSearchParams(parts.join('&'));}catch(e){}}
+var o={};
+var whKey=String(u.get('wh')||'').toLowerCase();whKey=WH_ALIASES[whKey]||whKey;if(whKey&&WAREHOUSES[whKey])o.wh=whKey;
 if(u.get('view')==='table')o.view='table';
 if(u.get('cat')&&CAT_LABEL[u.get('cat')]&&u.get('cat')!=='all')o.cat=u.get('cat');
 if(u.get('sub')==='sale')o.sub='sale';
@@ -2088,6 +2093,7 @@ function whLabel(){return 'склад '+WAREHOUSES[state.warehouse].name;}
 function checkDeepLink(){
 var art=state._art;
 if(!art){try{art=new URLSearchParams(location.search).get('art');}catch(e){}}
+if(!art&&window.__BOOT_PARAMS__&&window.__BOOT_PARAMS__.art)art=String(window.__BOOT_PARAMS__.art);
 if(!art)return;
 state._art=art;
 tryOpenArt();
@@ -3249,7 +3255,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.2';
+var APP_VERSION='1.2.3';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

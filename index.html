@@ -28,7 +28,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>САПСАПЫЧ КАТАЛОГ — Склад Балашиха</title>
+<title>Склад Балашиха — САПСАПЫЧ КАТАЛОГ</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Ccircle%20cx='100'%20cy='100'%20r='96'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='7'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='82'%20fill='%231D6B75'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='60'%20fill='%23ffffff'/%3E%3Cpath%20d='M48%2064q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cpath%20d='M48%20138q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cg%20transform='translate(120%2090)%20rotate(56)'%3E%3Cpath%20d='M0-82C10-64%2014-32%2014%2010C14%2048%208%2066%200%2072C-8%2066-14%2048-14%2010C-14-32-10-64%200-82Z'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='6'/%3E%3C/g%3E%3Cpath%20d='M60%20130C66%20100%2074%2072%2092%2050C96%2064%20104%2096%20128%20128C106%20132%2082%20132%2060%20130Z'%20fill='%231D6B75'%20stroke='%23ffffff'%20stroke-width='5'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(https://cdn.jsdelivr.net/fontsource/fonts/manrope:vf@latest/cyrillic-wght-normal.woff2) format('woff2-variations');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+20BD,U+2116}
@@ -1983,9 +1983,10 @@ if(GS_HISTORY){
     else GS_HISTORY.replace(hs,po,'');
   }catch(e){}
   try{history.replaceState(null,'',pageUrl);}catch(e){}
-}else{
+} else{
   history.replaceState(null,'',pageUrl);
 }
+  try{document.title=pageTitleText();}catch(e){}
 }catch(e){}
 },250);
 /* Кнопки «назад»/«вперёд» (только GAS): google.script.history отдаёт state и параметры адреса. */
@@ -2147,7 +2148,8 @@ if(o.p){state.price=[clamp(o.p[0],state.bounds[0],state.bounds[1]),clamp(o.p[1],
 state._urlPending=o;
 if(o.art)state._art=o.art;
 }
-function setWhUI(){document.title='САПСАПЫЧ КАТАЛОГ — Склад '+WAREHOUSES[state.warehouse].name;el.statOptLabel.textContent='с оптом от '+optQty()+' шт';}
+function pageTitleText(){if(state.sub==='sale')return 'Распродажа — САПСАПЫЧ КАТАЛОГ';var n=String(WAREHOUSES[state.warehouse].name||'').replace(/\s*\(.*\)\s*/,'');return 'Склад '+n+' — САПСАПЫЧ КАТАЛОГ';}
+function setWhUI(){document.title=pageTitleText();el.statOptLabel.textContent='с оптом от '+optQty()+' шт';}
 function whLabel(){return 'склад '+WAREHOUSES[state.warehouse].name;}
 function checkDeepLink(){
 var art=state._art;

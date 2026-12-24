@@ -9,6 +9,19 @@
 
 ---
 
+## 1.2.5 (build 152) — 2026-12-25
+
+Ссылки на GAS-каталог с параметрами (`/exec?wh=vl&cat=sup`) работают и у залогиненного пользователя:
+
+- залогиненный вариант Apps Script отдаёт страницу через `userCodeAppPanel?createOAuthDialog=true` +
+  `userHtmlFrame`, у которого `location.search` = `?createOAuthDialog=true` (не пуст!);
+  раньше `readUrl` из-за этого не брал `__BOOT_PARAMS__` → показывалось «Все»;
+- теперь `Index.html` (`readUrl`) берёт параметры из `window.__BOOT_PARAMS__` для ключей,
+  которых нет в `location.search` (приоритет `location.search` — GitHub Pages и `?raw=1` не меняются);
+- ссылки с `&amp;` (`?wh=vl&amp;cat=sup` → имя параметра `amp;cat`) тоже понимаются — префикс `amp;`
+  снимается в `Code.gs` (`bootParamsFromRequest_`) и `Index.html` (`fixAmpParams`);
+- `cat` понимает алиасы и регистр (`cat=сапборды`, `cat=SUP` и т.п.).
+
 ## 1.2.4 (build 151) — 2026-12-24
 
 Заголовок вкладки GAS-приложения учитывает склад из `wh`:

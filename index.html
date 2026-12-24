@@ -1452,6 +1452,9 @@ color-scheme:light;
 'use strict';
 /* ================= Конфигурация ================= */
 var DATA_URL='https://script.google.com/macros/s/AKfycbyEOnX6teO0pN5tFeYYrJVYWC5YfQT_9b9zUGJsgjShze-M9akoXAy9dS4Q2JHrkFSP/exec';
+/* Клиентский API Apps Script (есть только внутри HtmlService-приложения): через него
+   меняется адресная строка верхнего окна. На GitHub Pages google.script нет. */
+var GS_HISTORY=(function(){try{return (typeof google!=='undefined'&&google.script&&google.script.history&&typeof google.script.history.replace==='function')?google.script.history:null;}catch(e){return null;}})();
 var API={submitOrder:'submitOrder'};
 var PAGE_SIZE=12,LIVE_TIMEOUT=15000,PICKUP_DAYS=7;
 /* Размеры фото Google. -rj заставляет JPEG, поэтому его не используем.
@@ -1916,17 +1919,27 @@ function facetCount(key){return baseList().filter(function(p){return passGlobal(
 function optionFacet(def,val){return baseList().filter(function(p){return passGlobal(p)&&passCat(p,def.key)&&optionMatch(p,def,val);}).length;}
 
 /* ================= URL-состояние ================= */
+/* Ссылка, скопированная из HTML-письма, приходит с «&amp;cat=sup» — имя параметра «amp;cat».
+   Понимаем и такой вид: снимаем префикс «amp;» у имён параметров. */
+function fixAmpParams(u){var need=false;u.forEach(function(v,k){if(k.indexOf('amp;')===0)need=true;});if(!need)return u;var u2=new URLSearchParams();u.forEach(function(v,k){u2.append(k.replace(/^amp;/,''),v);});return u2;}
 function readUrl(){
 try{
 var u=new URLSearchParams(location.search);
-/* В iframe-песочнице Google Apps Script (userCodeAppPanel) у страницы нет query string —
-   параметры запуска (wh/cat/art/…) приходят с сервера в window.__BOOT_PARAMS__.
-   Если location.search не пуст (GitHub Pages, ?raw=1) — он в приоритете. */
-if(!location.search&&window.__BOOT_PARAMS__){try{var bp=window.__BOOT_PARAMS__,parts=[];for(var bk in bp){if(Object.prototype.hasOwnProperty.call(bp,bk)&&bp[bk]!==''&&bp[bk]!=null)parts.push(encodeURIComponent(bk)+'='+encodeURIComponent(bp[bk]));}if(parts.length)u=new URLSearchParams(parts.join('&'));}catch(e){}}
+/* Параметры запуска с сервера (window.__BOOT_PARAMS__). В iframe-песочнице googleusercontent.com
+   у страницы нет query string, а в залогиненном варианте (userHtmlFrame) там только
+   ?createOAuthDialog=true. Поэтому из boot берём ключи, которых нет в location.search
+   (location.search — приоритет: GitHub Pages, ?raw=1, обычные ссылки). */
+u=fixAmpParams(u);
+if(window.__BOOT_PARAMS__){try{var bp=window.__BOOT_PARAMS__;for(var bk in bp){if(Object.prototype.hasOwnProperty.call(bp,bk)&&bp[bk]!==''&&bp[bk]!=null&&!u.get(bk))u.set(bk,String(bp[bk]));}}catch(e){}}
+return urlStateFromParams(u);
+}catch(e){return {};}
+}
+/* Разбор параметров (URLSearchParams) в состояние — общий для readUrl и кнопок назад/вперёд. */
+function urlStateFromParams(u){
 var o={};
 var whKey=String(u.get('wh')||'').toLowerCase();whKey=WH_ALIASES[whKey]||whKey;if(whKey&&WAREHOUSES[whKey])o.wh=whKey;
 if(u.get('view')==='table')o.view='table';
-if(u.get('cat')&&CAT_LABEL[u.get('cat')]&&u.get('cat')!=='all')o.cat=u.get('cat');
+var catRaw=String(u.get('cat')||'').toLowerCase();var catKey=CAT_ALIASES[catRaw]||catRaw;if(catKey&&CAT_LABEL[catKey]&&catKey!=='all')o.cat=catKey;
 if(u.get('sub')==='sale')o.sub='sale';
 if(u.get('q'))o.q=u.get('q');
 if(u.get('sort')&&(u.get('sort')==='default'||SORTS[u.get('sort')]))o.sort=u.get('sort');
@@ -1939,7 +1952,6 @@ if(u.get('scat'))o.scat=u.get('scat').split(',').map(function(s){return s.trim()
 if(u.get('kit'))o.kit=u.get('kit').split(',').filter(Boolean);
 if(u.get('art'))o.art=u.get('art');
 return o;
-}catch(e){return {};}
 }
 var queueUrl=debounce(function(){
 try{
@@ -1956,10 +1968,57 @@ if(def.type==='range'){if(sel&&sel.touched)u.set(def.key,sel.lo+'-'+sel.hi);}
 else if(def.options){var ks=Object.keys(sel||{});if(ks.length)u.set(def.key,ks.join(','));}
 else if(sel){var bs=Object.keys(sel);if(bs.length)u.set(def.urlKey||def.key,bs.join(','));}
 });
+if(state.drawerId){var _dp=findProduct(state.drawerId);if(_dp)u.set('art',_dp.art);}
 var qs=u.toString();
-history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+var pageUrl=location.pathname+(qs?'?'+qs:'')+location.hash;
+if(GS_HISTORY){
+  /* Адресная строка верхнего окна GAS: google.script.history.push(state, params, hash).
+     Внутри iframe history.replaceState меняет только URL кадра — оставляем его для readUrl. */
+  var po={};u.forEach(function(v,k){po[k]=v;});
+  var hs={wh:state.warehouse,cat:state.cat,sub:state.sub||'all',view:state.view,sort:state.sort,q:state.search||''};
+  try{
+    if(state._suppressPush){state._suppressPush=false;state._urlQs=qs;GS_HISTORY.replace(hs,po,'');}
+    else if(state._urlQs===undefined){state._urlQs=qs;GS_HISTORY.replace(hs,po,'');}
+    else if(qs!==state._urlQs){state._urlQs=qs;GS_HISTORY.push(hs,po,'');}
+    else GS_HISTORY.replace(hs,po,'');
+  }catch(e){}
+  try{history.replaceState(null,'',pageUrl);}catch(e){}
+}else{
+  history.replaceState(null,'',pageUrl);
+}
 }catch(e){}
 },250);
+/* Кнопки «назад»/«вперёд» (только GAS): google.script.history отдаёт state и параметры адреса. */
+function onHistoryChange(ev){
+try{
+if(!state.products.length)return;
+var p=(ev&&ev.location&&ev.location.parameter)||{};
+var u=new URLSearchParams();
+for(var k in p){if(Object.prototype.hasOwnProperty.call(p,k)&&p[k]!==undefined&&p[k]!==null&&p[k]!=='')u.set(k,String(p[k]));}
+var o=urlStateFromParams(u);
+state._urlQs=u.toString();
+state._suppressPush=true;
+applyHistoryState(o);
+}catch(e){}
+}
+function applyHistoryState(o){
+var whChanged=!!(o.wh&&o.wh!==state.warehouse);
+state.cat=o.cat||'all';state.sub=o.sub||'all';state.search=o.q||'';state.sort=o.sort||'default';state.view=o.view||'grid';state.cf={};
+state._url=null;state._urlPending=o;state._art=o.art||null;
+if(el.searchInput)el.searchInput.value=state.search;
+if(whChanged){
+  state.warehouse=o.wh;lsSet(LS.wh,o.wh);
+  setWhUI();
+  loadData(false);
+  return;
+}
+state.priceTouched=false;
+applyUrlState(o);
+state._urlPending=o;
+rebuildCategoryUI();
+if(o.art){tryOpenArt();}
+else if(el.productDrawer.classList.contains('open')){state.drawerId=null;closeOverlay(el.productDrawer);}
+}
 function applyUrlFilters(){
 var o=state._urlPending;if(!o)return;
 defsForCat().forEach(function(def){
@@ -2388,10 +2447,10 @@ syncPriceUI();
 function updateScrimAndLock(){var d=el.productDrawer.classList.contains('open')||el.cartDrawer.classList.contains('open')||el.filtersPanel.classList.contains('open');el.scrim.classList.toggle('open',d);document.body.classList.toggle('locked',d||el.lightbox.classList.contains('open')||el.saveViewModal.classList.contains('open')||el.confirmModal.classList.contains('open'));}
 function openOverlay(node,focusSel){node._prevFocus=document.activeElement;node.classList.add('open');node.setAttribute('aria-hidden','false');updateScrimAndLock();var t=focusSel?$(focusSel,node):$('button',node);if(t)setTimeout(function(){t.focus();},60);}
 function closeOverlay(node){if(!node.classList.contains('open'))return;node.classList.remove('open');node.setAttribute('aria-hidden','true');updateScrimAndLock();if(node._prevFocus&&document.contains(node._prevFocus)){try{node._prevFocus.focus();}catch(e){}}}
-function closeAllDrawers(){closeOverlay(el.productDrawer);closeOverlay(el.cartDrawer);closeOverlay(el.filtersPanel);closeOverlay(el.saveViewModal);}
+function closeAllDrawers(){var wasProd=el.productDrawer.classList.contains('open');closeOverlay(el.productDrawer);closeOverlay(el.cartDrawer);closeOverlay(el.filtersPanel);closeOverlay(el.saveViewModal);if(wasProd){state.drawerId=null;queueUrl();}}
 
 /* ================= Панель товара ================= */
-function shareLink(p){return location.origin+location.pathname+'?art='+encodeURIComponent(p.art);}
+function shareLink(p){var base=GS_HISTORY?DATA_URL:(location.origin+location.pathname);return base+'?art='+encodeURIComponent(p.art);}
 function shareText(p){return p.name+' — '+fmtPrice(p.price)+' · САПСАПЫЧ, склад '+WAREHOUSES[p.wh].name;}
 function shareBlockHTML(p){
 var nets=[{net:'tg',label:'Telegram',icon:'tg'},{net:'wa',label:'WhatsApp',icon:'wa'},{net:'max',label:'MAX',icon:'max'},{net:'vk',label:'VK',icon:'vk'}];
@@ -2431,7 +2490,7 @@ el.productFoot.innerHTML=stepperHTML(p.id,'drawer',cap,1)
 +'<button class="btn btn-primary btn-add" data-action="add-cart" data-id="'+esc(p.id)+'" data-qtysrc="drawer"'+(cap===0?' disabled':'')+'>'+icon('cart')+'<span>'+(cap===0?'Нет в наличии':'В корзину')+'</span></button>'+heartHTML(p,'lg');
 el.productBody.scrollTop=0;
 }
-function openProduct(id){var p=findProduct(id);if(!p)return;state.drawerId=id;renderProductDrawer(p);openOverlay(el.productDrawer);}
+function openProduct(id){var p=findProduct(id);if(!p)return;state.drawerId=id;renderProductDrawer(p);openOverlay(el.productDrawer);queueUrl();}
 function openLightbox(id){var p=findProduct(id||state.drawerId);if(!p)return;el.lightboxImg.src=p.image;el.lightboxImg.alt=p.name;el.lightbox.classList.remove('zoomed');openOverlay(el.lightbox,'.lightbox-close');}
 function closeLightbox(){closeOverlay(el.lightbox);}
 function toggleZoom(){var z=el.lightbox.classList.toggle('zoomed');if(z)setTimeout(function(){el.lightboxStage.scrollLeft=(el.lightboxStage.scrollWidth-el.lightboxStage.clientWidth)/2;el.lightboxStage.scrollTop=(el.lightboxStage.scrollHeight-el.lightboxStage.clientHeight)/2;},30);}
@@ -3250,12 +3309,13 @@ state._url=readUrl();
    иначе ?wh=vld грузил Балашиху и показывал «0 из 0». */
 if(state._url)applyUrlState(state._url);
 renderSkeleton();renderFooterSocs();bindEvents();syncControls();updateBadges();setWhUI();
+if(GS_HISTORY&&typeof GS_HISTORY.setChangeHandler==='function'){try{GS_HISTORY.setChangeHandler(onHistoryChange);}catch(e){}}
 loadData(true);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.4';
+var APP_VERSION='1.2.5';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

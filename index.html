@@ -31,7 +31,8 @@
 <title>Склад Владивосток — САПСАПЫЧ КАТАЛОГ</title>
 <!-- Yandex.Metrika counter -->
 <script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
-ym(115734671,'init',{defer:true,clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>
+var YM_ID=/(^|\.)github\.io$/i.test(location.hostname)?115748723:115734671;
+ym(YM_ID,'init',{defer:true,clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>
 <!-- /Yandex.Metrika counter -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Ccircle%20cx='100'%20cy='100'%20r='96'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='7'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='82'%20fill='%231D6B75'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='60'%20fill='%23ffffff'/%3E%3Cpath%20d='M48%2064q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cpath%20d='M48%20138q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cg%20transform='translate(120%2090)%20rotate(56)'%3E%3Cpath%20d='M0-82C10-64%2014-32%2014%2010C14%2048%208%2066%200%2072C-8%2066-14%2048-14%2010C-14-32-10-64%200-82Z'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='6'/%3E%3C/g%3E%3Cpath%20d='M60%20130C66%20100%2074%2072%2092%2050C96%2064%20104%2096%20128%20128C106%20132%2082%20132%2060%20130Z'%20fill='%231D6B75'%20stroke='%23ffffff'%20stroke-width='5'/%3E%3C/svg%3E">
 <style>
@@ -1114,7 +1115,7 @@ color-scheme:light;
 </style>
 </head>
 <body>
-<noscript><div><img src="https://mc.yandex.ru/watch/115734671" style="position:absolute;left:-9999px;" alt=""/></div></noscript>
+<noscript><div><img src="https://mc.yandex.ru/watch/115748723" style="position:absolute;left:-9999px;" alt=""/></div></noscript>
 
 <svg class="sprite" aria-hidden="true" focusable="false">
 <defs>
@@ -3312,11 +3313,10 @@ if(mq.addEventListener)mq.addEventListener('change',h);else if(mq.addListener)mq
    В GAS-приложении страница живёт в iframe googleusercontent.com — адрес кадра не равен адресу
    витрины; канонический URL (script.google.com/.../exec?…) сервер кладёт в __BOOT_PARAMS__.url.
    Счётчик инициализирован с defer:true — хит отправляем сами (ymHit) с правильным URL и заголовком. */
-var YM_ID=115734671;
 var _ymSearchFired=false;
 function ymPageUrl(){try{if(window.__BOOT_PARAMS__&&window.__BOOT_PARAMS__.url)return String(window.__BOOT_PARAMS__.url);}catch(e){}try{return location.href;}catch(e){return '';}}
-function ymHit(){try{if(window.ym)window.ym(YM_ID,'hit',ymPageUrl(),{title:document.title});}catch(e){}}
-function ymGoal(name){try{if(window.ym)window.ym(YM_ID,'reachGoal',name);}catch(e){}}
+function ymHit(){try{if(window.ym)window.ym((typeof YM_ID==='number'?YM_ID:115734671),'hit',ymPageUrl(),{title:document.title});}catch(e){}}
+function ymGoal(name){try{if(window.ym)window.ym((typeof YM_ID==='number'?YM_ID:115734671),'reachGoal',name);}catch(e){}}
 /* search — первое непустое срабатывание поиска за сессию (sessionStorage). */
 function ymSearchGoal(){if(_ymSearchFired)return;try{if(sessionStorage.getItem('ym.search')==='1'){_ymSearchFired=true;return;}}catch(e){}_ymSearchFired=true;try{sessionStorage.setItem('ym.search','1');}catch(e){}ymGoal('search');}
 /* click_contact — клик по контактам (Telegram/WhatsApp/MAX/VK, позвонить). */
@@ -3337,7 +3337,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.13';
+var APP_VERSION='1.2.14';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

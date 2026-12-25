@@ -9,6 +9,17 @@
 
 ---
 
+## 1.2.14 (build 161) — 2026-12-25
+
+Два счётчика Яндекс.Метрики — свой на каждой витрине:
+
+- в приложении ID выбирается по `location.hostname`: `*.github.io` → **115748723** (Telegram-витрина),
+  всё остальное (GAS-iframe на googleusercontent.com, script.google.com) → **115734671** (GAS);
+  init, ручной `hit` и `reachGoal` идут в выбранный счётчик;
+- noscript-пиксель: в `index.html` плейсхолдер `__YM_NOSCRIPT_ID__`, сборка (`scripts/build.mjs`)
+  подставляет `115748723` для Pages и `115734671` для GAS-артефакта;
+- `gas/Index.html` = `index.html` (плейсхолдер), как и раньше.
+
 ## 1.2.13 (build 160) — 2026-12-25
 
 Яндекс.Метрика 115734671 на обеих витринах (GAS и GitHub Pages):

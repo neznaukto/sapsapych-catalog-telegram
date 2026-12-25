@@ -9,6 +9,17 @@
 
 ---
 
+## 1.2.13 (build 160) — 2026-12-25
+
+Яндекс.Метрика 115734671 на обеих витринах (GAS и GitHub Pages):
+
+- в `index.html` (и в `gas/Index.html`) — код счётчика (`init` с `defer:true`, `clickmap`,
+  `trackLinks`, `accurateTrackBounce`, `webvisor`) и noscript-пиксель `/watch/115734671`;
+- `doGet` кладёт в `window.__BOOT_PARAMS__.url` канонический URL `/exec?...` — хит из GAS-iframe
+  уходит с правильным адресом (`ym('hit', url, {title})`), а не с `googleusercontent.com`;
+- цели (`reachGoal`): `product_view`, `add_to_cart`, `order_sent`, `click_contact`, `search`
+  (search — первое срабатывание за сессию, sessionStorage).
+
 ## 1.2.12 (build 159) — 2026-12-25
 
 Превью товаров: мета-теги добавляются безопасно (`addMetaSafe_`, `try/catch` вокруг `addMetaTag`) —

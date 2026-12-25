@@ -29,6 +29,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Склад Владивосток — САПСАПЫЧ КАТАЛОГ</title>
+<!-- Yandex.Metrika counter -->
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+ym(115734671,'init',{defer:true,clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>
+<!-- /Yandex.Metrika counter -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Ccircle%20cx='100'%20cy='100'%20r='96'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='7'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='82'%20fill='%231D6B75'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='60'%20fill='%23ffffff'/%3E%3Cpath%20d='M48%2064q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cpath%20d='M48%20138q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cg%20transform='translate(120%2090)%20rotate(56)'%3E%3Cpath%20d='M0-82C10-64%2014-32%2014%2010C14%2048%208%2066%200%2072C-8%2066-14%2048-14%2010C-14-32-10-64%200-82Z'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='6'/%3E%3C/g%3E%3Cpath%20d='M60%20130C66%20100%2074%2072%2092%2050C96%2064%20104%2096%20128%20128C106%20132%2082%20132%2060%20130Z'%20fill='%231D6B75'%20stroke='%23ffffff'%20stroke-width='5'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(https://cdn.jsdelivr.net/fontsource/fonts/manrope:vf@latest/cyrillic-wght-normal.woff2) format('woff2-variations');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+20BD,U+2116}
@@ -1110,6 +1114,7 @@ color-scheme:light;
 </style>
 </head>
 <body>
+<noscript><div><img src="https://mc.yandex.ru/watch/115734671" style="position:absolute;left:-9999px;" alt=""/></div></noscript>
 
 <svg class="sprite" aria-hidden="true" focusable="false">
 <defs>
@@ -2292,6 +2297,7 @@ if(cw&&p.wh!==cw){toast('В корзине товары со склада '+WARE
 var cap=p.qty;if(cap<=0){toast('«'+p.name+'» сейчас нет в наличии.','warn');return;}
 var it=cartFind(id);var prev=it?it.qty:0;var next=clamp(prev+qty,1,cap);
 cartSetQty(id,next);
+ymGoal('add_to_cart');
 if(p.opt&&prev<effOptQty(p)&&next>=effOptQty(p))toast('Оптовая цена применена: '+fmtPrice(p.opt)+'/шт (от '+effOptQty(p)+' шт).','success');
 el.cartBadge.classList.remove('bump');void el.cartBadge.offsetWidth;el.cartBadge.classList.add('bump');
 if(btn&&btn.classList.contains('btn-add')){var orig=btn.innerHTML;btn.classList.add('added');btn.innerHTML=icon('check')+'<span>Добавлено</span>';setTimeout(function(){btn.classList.remove('added');btn.innerHTML=orig;},950);}
@@ -2492,7 +2498,7 @@ el.productFoot.innerHTML=stepperHTML(p.id,'drawer',cap,1)
 +'<button class="btn btn-primary btn-add" data-action="add-cart" data-id="'+esc(p.id)+'" data-qtysrc="drawer"'+(cap===0?' disabled':'')+'>'+icon('cart')+'<span>'+(cap===0?'Нет в наличии':'В корзину')+'</span></button>'+heartHTML(p,'lg');
 el.productBody.scrollTop=0;
 }
-function openProduct(id){var p=findProduct(id);if(!p)return;state.drawerId=id;renderProductDrawer(p);openOverlay(el.productDrawer);queueUrl();}
+function openProduct(id){var p=findProduct(id);if(!p)return;state.drawerId=id;renderProductDrawer(p);openOverlay(el.productDrawer);queueUrl();ymGoal('product_view');}
 function openLightbox(id){var p=findProduct(id||state.drawerId);if(!p)return;el.lightboxImg.src=p.image;el.lightboxImg.alt=p.name;el.lightbox.classList.remove('zoomed');openOverlay(el.lightbox,'.lightbox-close');}
 function closeLightbox(){closeOverlay(el.lightbox);}
 function toggleZoom(){var z=el.lightbox.classList.toggle('zoomed');if(z)setTimeout(function(){el.lightboxStage.scrollLeft=(el.lightboxStage.scrollWidth-el.lightboxStage.clientWidth)/2;el.lightboxStage.scrollTop=(el.lightboxStage.scrollHeight-el.lightboxStage.clientHeight)/2;},30);}
@@ -2936,6 +2942,7 @@ el.confirmCard.innerHTML='<div class="oc" data-state="'+st+'"'+(sending?' aria-b
 }
 function closeConfirm(){if(state.orderBusy)return;state.pendingOrder=null;state.confirmExpanded=false;state.confirmState='draft';closeOverlay(el.confirmModal);}
 function orderSucceeded(number,o){
+ymGoal('order_sent');
 state.orderBusy=false;state.pendingOrder=null;state.orderError=null;state.confirmState='draft';
 state.lastOrder={number:number,mode:o.pickup?'pickup':'delivery',items:o.items,units:o.units,total:o.total,warehouse:o.wh,city:o.city,messenger:o.messenger,pickupDate:o.date,pickupSlot:o.slot,name:o.name};
 state.cart=[];persistCart();state.cartStep='success';state.coCache={};state.coMode='delivery';state.codeFlow=null;
@@ -3098,7 +3105,7 @@ if(!silent)toast('Фильтры сброшены — показан полны�
 }
 
 /* ================= События ================= */
-var searchDebounced=debounce(function(v){state.search=v.trim();applyAndRender();},200);
+var searchDebounced=debounce(function(v){state.search=v.trim();applyAndRender();if(state.search)ymSearchGoal();},200);
 var filterDebounced=debounce(function(){applyAndRender();},180);
 function handleRangeInput(input){
 var f=input.dataset.filter;
@@ -3301,6 +3308,19 @@ var mq=window.matchMedia('(min-width: 1101px)');
 var h=function(ev){if(ev.matches)closeOverlay(el.filtersPanel);};
 if(mq.addEventListener)mq.addEventListener('change',h);else if(mq.addListener)mq.addListener(h);
 }
+/* ================= Яндекс.Метрика 115734671 =================
+   В GAS-приложении страница живёт в iframe googleusercontent.com — адрес кадра не равен адресу
+   витрины; канонический URL (script.google.com/.../exec?…) сервер кладёт в __BOOT_PARAMS__.url.
+   Счётчик инициализирован с defer:true — хит отправляем сами (ymHit) с правильным URL и заголовком. */
+var YM_ID=115734671;
+var _ymSearchFired=false;
+function ymPageUrl(){try{if(window.__BOOT_PARAMS__&&window.__BOOT_PARAMS__.url)return String(window.__BOOT_PARAMS__.url);}catch(e){}try{return location.href;}catch(e){return '';}}
+function ymHit(){try{if(window.ym)window.ym(YM_ID,'hit',ymPageUrl(),{title:document.title});}catch(e){}}
+function ymGoal(name){try{if(window.ym)window.ym(YM_ID,'reachGoal',name);}catch(e){}}
+/* search — первое непустое срабатывание поиска за сессию (sessionStorage). */
+function ymSearchGoal(){if(_ymSearchFired)return;try{if(sessionStorage.getItem('ym.search')==='1'){_ymSearchFired=true;return;}}catch(e){}_ymSearchFired=true;try{sessionStorage.setItem('ym.search','1');}catch(e){}ymGoal('search');}
+/* click_contact — клик по контактам (Telegram/WhatsApp/MAX/VK, позвонить). */
+document.addEventListener('click',function(e){try{var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=String(a.getAttribute('href')||'').toLowerCase();var ok=(h.indexOf('tel:')===0)||(h.indexOf('wa.me')>=0)||(h.indexOf('whatsapp.com')>=0)||(h.indexOf('max.ru')>=0)||(h.indexOf('t.me/')>=0&&h.indexOf('t.me/share')<0)||(h.indexOf('vk.com/')>=0&&h.indexOf('share')<0)||(h.indexOf('vk.ru/')>=0);if(ok)ymGoal('click_contact');}catch(err){}},true);
 function init(){
 document.documentElement.dataset.theme=state.theme==='dark'?'dark':'light';
 deviceId();
@@ -3310,14 +3330,14 @@ state._url=readUrl();
 /* Склад/категорию/поиск/сортировку применяем ДО первого запроса:
    иначе ?wh=vld грузил Балашиху и показывал «0 из 0». */
 if(state._url)applyUrlState(state._url);
-renderSkeleton();renderFooterSocs();bindEvents();syncControls();updateBadges();setWhUI();
+renderSkeleton();renderFooterSocs();bindEvents();syncControls();updateBadges();setWhUI();ymHit();
 if(GS_HISTORY&&typeof GS_HISTORY.setChangeHandler==='function'){try{GS_HISTORY.setChangeHandler(onHistoryChange);}catch(e){}}
 loadData(true);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.12';
+var APP_VERSION='1.2.13';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

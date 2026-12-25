@@ -1588,10 +1588,10 @@ function fetchJSONP(params){
 return new Promise(function(res,rej){
 var cb='__sapcb_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
 var s=document.createElement('script'),done=false;
-var t=setTimeout(function(){if(done)return;done=true;cleanup();rej(new Error('timeout'));},LIVE_TIMEOUT);
+var t=setTimeout(function(){if(done)return;done=true;cleanup();trk('api_error',{extra:{what:(params&&params.api)||'jsonp',err:'timeout'}});rej(new Error('timeout'));},LIVE_TIMEOUT);
 function cleanup(){clearTimeout(t);/* поздний ответ не должен падать с «cb is not defined» */if(window[cb]){window[cb]=function(){};setTimeout(function(){try{delete window[cb];}catch(e){window[cb]=undefined;}},60000);}if(s.parentNode)s.parentNode.removeChild(s);}
 window[cb]=function(data){if(done)return;done=true;cleanup();res(data);};
-s.onerror=function(){if(done)return;done=true;cleanup();rej(new Error('network'));};
+s.onerror=function(){if(done)return;done=true;cleanup();trk('api_error',{extra:{what:(params&&params.api)||'jsonp',err:'network'}});rej(new Error('network'));};
 s.src=apiQuery(params||{})+'&cb='+cb+'&_='+Date.now();
 document.head.appendChild(s);
 });
@@ -1723,6 +1723,7 @@ return result;
 });
 }).catch(function(){
 syncInFlight[wh]=null;
+trk('api_error',{extra:{what:'sync',w:apiWarehouse(wh)}});
 var c=readCatalogCache(wh);
 if(wh===state.warehouse)setSyncNote('warn','Обновление не удалось · данные с '+(c&&c.ts?fmtDateTime(c.ts):'неизвестного времени'));
 return null;
@@ -2110,6 +2111,7 @@ else if(background)toast('Каталог обновлён: '+items.length+' '+pl
 syncWarehouse(wh,{silent:true});
 }).catch(function(err){
 state.loading=false;
+trk('api_error',{extra:{what:'products',w:apiWarehouse(wh),err:String((err&&err.message)||err).slice(0,200)}});
 if(first)finishLoader();
 if(background&&state.products.length){
 toast('Каталог не обновлён: '+errText(err)+'. Показаны ранее загруженные данные.','warn');
@@ -2299,6 +2301,7 @@ var cap=p.qty;if(cap<=0){toast('«'+p.name+'» сейчас нет в налич
 var it=cartFind(id);var prev=it?it.qty:0;var next=clamp(prev+qty,1,cap);
 cartSetQty(id,next);
 ymGoal('add_to_cart');
+trk('add_to_cart',{art:p.art,extra:{qty:next}});
 if(p.opt&&prev<effOptQty(p)&&next>=effOptQty(p))toast('Оптовая цена применена: '+fmtPrice(p.opt)+'/шт (от '+effOptQty(p)+' шт).','success');
 el.cartBadge.classList.remove('bump');void el.cartBadge.offsetWidth;el.cartBadge.classList.add('bump');
 if(btn&&btn.classList.contains('btn-add')){var orig=btn.innerHTML;btn.classList.add('added');btn.innerHTML=icon('check')+'<span>Добавлено</span>';setTimeout(function(){btn.classList.remove('added');btn.innerHTML=orig;},950);}
@@ -2499,7 +2502,7 @@ el.productFoot.innerHTML=stepperHTML(p.id,'drawer',cap,1)
 +'<button class="btn btn-primary btn-add" data-action="add-cart" data-id="'+esc(p.id)+'" data-qtysrc="drawer"'+(cap===0?' disabled':'')+'>'+icon('cart')+'<span>'+(cap===0?'Нет в наличии':'В корзину')+'</span></button>'+heartHTML(p,'lg');
 el.productBody.scrollTop=0;
 }
-function openProduct(id){var p=findProduct(id);if(!p)return;state.drawerId=id;renderProductDrawer(p);openOverlay(el.productDrawer);queueUrl();ymGoal('product_view');}
+function openProduct(id){var p=findProduct(id);if(!p)return;state.drawerId=id;renderProductDrawer(p);openOverlay(el.productDrawer);queueUrl();ymGoal('product_view');trk('product_view',{art:p.art});}
 function openLightbox(id){var p=findProduct(id||state.drawerId);if(!p)return;el.lightboxImg.src=p.image;el.lightboxImg.alt=p.name;el.lightbox.classList.remove('zoomed');openOverlay(el.lightbox,'.lightbox-close');}
 function closeLightbox(){closeOverlay(el.lightbox);}
 function toggleZoom(){var z=el.lightbox.classList.toggle('zoomed');if(z)setTimeout(function(){el.lightboxStage.scrollLeft=(el.lightboxStage.scrollWidth-el.lightboxStage.clientWidth)/2;el.lightboxStage.scrollTop=(el.lightboxStage.scrollHeight-el.lightboxStage.clientHeight)/2;},30);}
@@ -2944,6 +2947,7 @@ el.confirmCard.innerHTML='<div class="oc" data-state="'+st+'"'+(sending?' aria-b
 function closeConfirm(){if(state.orderBusy)return;state.pendingOrder=null;state.confirmExpanded=false;state.confirmState='draft';closeOverlay(el.confirmModal);}
 function orderSucceeded(number,o){
 ymGoal('order_sent');
+trk('order_sent',{art:(o.items&&o.items[0]?o.items[0].art:''),extra:{number:number,wh:o.wh,total:o.total,units:o.units,pickup:!!o.pickup,items:(o.items||[]).map(function(i){return {art:i.art,qty:i.qty,price:i.price};})}});
 state.orderBusy=false;state.pendingOrder=null;state.orderError=null;state.confirmState='draft';
 state.lastOrder={number:number,mode:o.pickup?'pickup':'delivery',items:o.items,units:o.units,total:o.total,warehouse:o.wh,city:o.city,messenger:o.messenger,pickupDate:o.date,pickupSlot:o.slot,name:o.name};
 state.cart=[];persistCart();state.cartStep='success';state.coCache={};state.coMode='delivery';state.codeFlow=null;
@@ -3106,8 +3110,8 @@ if(!silent)toast('Фильтры сброшены — показан полны�
 }
 
 /* ================= События ================= */
-var searchDebounced=debounce(function(v){state.search=v.trim();applyAndRender();if(state.search)ymSearchGoal();},200);
-var filterDebounced=debounce(function(){applyAndRender();},180);
+var searchDebounced=debounce(function(v){state.search=v.trim();applyAndRender();if(state.search){ymSearchGoal();var _n=getFiltered().length;trk('search',{q:state.search,res:_n,extra:{zero:_n===0}});}},200);
+var filterDebounced=debounce(function(){applyAndRender();trk('filter',{extra:{cat:state.cat,cf:state.cf,price:state.price}});},180);
 function handleRangeInput(input){
 var f=input.dataset.filter;
 if(f==='price'){
@@ -3144,7 +3148,7 @@ var action=btn.dataset.action,id=btn.dataset.id;
 switch(action){
 case 'noop':break;
 case 'go-top':e.preventDefault();window.scrollTo({top:0,behavior:reducedMotion()?'auto':'smooth'});break;
-case 'set-warehouse':{var wh=btn.dataset.wh;if(wh===state.warehouse)break;state.warehouse=wh;lsSet(LS.wh,wh);setWhUI();rebuildCategoryUI();renderStats();loadData(false);if(el.cartDrawer.classList.contains('open'))renderCart();toast('Склад: '+WAREHOUSES[wh].name+' · опт от '+optQty()+' шт.','info');break;}
+case 'set-warehouse':{var wh=btn.dataset.wh;if(wh===state.warehouse)break;state.warehouse=wh;lsSet(LS.wh,wh);setWhUI();rebuildCategoryUI();renderStats();loadData(false);if(el.cartDrawer.classList.contains('open'))renderCart();trk('category',{extra:{wh:wh}});toast('Склад: '+WAREHOUSES[wh].name+' · опт от '+optQty()+' шт.','info');break;}
 case 'toggle-theme':state.theme=state.theme==='light'?'dark':'light';document.documentElement.dataset.theme=state.theme;lsSet(LS.theme,state.theme);break;
 case 'toggle-fav-only':if(!state.favOnly&&state.favCount===0){toast('В избранном пока пусто — нажмите на сердечко на карточке.','info');break;}state.favOnly=!state.favOnly;syncControls();applyAndRender();break;
 case 'open-cart':openCart();break;
@@ -3164,7 +3168,7 @@ case 'clear-search':state.search='';el.searchInput.value='';syncControls();apply
 case 'open-filters':openOverlay(el.filtersPanel,'.filters-close');break;
 case 'close-filters':closeOverlay(el.filtersPanel);break;
 case 'set-view':if(btn.dataset.view===state.view)break;state.view=btn.dataset.view;lsSet(LS.view,state.view);syncControls();renderResults();queueUrl();break;
-case 'set-category':{var c=btn.dataset.cat;if(c===state.cat)break;state.cat=c;state.sub='all';state.cf={};state.brandQuery='';rebuildCategoryUI();break;}
+case 'set-category':{var c=btn.dataset.cat;if(c===state.cat)break;state.cat=c;state.sub='all';state.cf={};state.brandQuery='';rebuildCategoryUI();trk('category',{extra:{cat:c}});break;}
 case 'sub-set':{var s=btn.dataset.sub;if(s===state.sub)break;state.sub=s;recomputeBounds();buildCatFilters();renderSubRow();applyAndRender();break;}
 case 'range-reset':{var f=btn.dataset.filter,b=state.fbounds[f];if(b){state.cf[f]={lo:b[0],hi:b[1],touched:false};refreshFacets();applyAndRender();}break;}
 case 'price-reset':state.price=state.bounds.slice();state.priceTouched=false;syncPriceUI();applyAndRender();break;
@@ -3218,8 +3222,9 @@ case 'lightbox-bg':closeLightbox();break;
 case 'cart-remove':{var idx=-1,item=null;state.cart.forEach(function(it,i){if(it.id===id){idx=i;item=it;}});if(idx<0)break;
 state.cart.splice(idx,1);persistCart();renderCart();updateBadges();
 var p=findProduct(id);
+trk('remove_from_cart',{art:p?p.art:''});
 toast('«'+(p?p.name:id)+'» убран из корзины.','info',{label:'Вернуть',fn:function(){var cw2=cartWh();if(cw2&&p&&p.wh!==cw2){toast('Нельзя вернуть: в корзине товары со склада '+WAREHOUSES[cw2].name+'.','warn');return;}state.cart.splice(Math.min(idx,state.cart.length),0,item);persistCart();updateBadges();if(el.cartDrawer.classList.contains('open'))renderCart();}});break;}
-case 'cart-clear':{var backup=state.cart.slice();state.cart=[];persistCart();renderCart();updateBadges();
+case 'cart-clear':{var backup=state.cart.slice();state.cart=[];persistCart();renderCart();updateBadges();trk('remove_from_cart',{extra:{all:true,n:backup.length}});
 toast('Корзина очищена.','info',{label:'Вернуть',fn:function(){var cw2=cartWh();if(cw2&&backup.some(function(it){var pp=findProduct(it.id);return pp&&pp.wh!==cw2;})){toast('Нельзя вернуть: в корзине товары другого склада.','warn');return;}state.cart=backup;persistCart();updateBadges();if(el.cartDrawer.classList.contains('open'))renderCart();}});break;}
 case 'checkout-open':state.cartStep='form';renderCart();break;
 case 'checkout-back':state.coCache=readCoForm();state.cartStep='cart';renderCart();break;
@@ -3230,7 +3235,7 @@ case 'copy-number':{var n=state.lastOrder?state.lastOrder.number:'';copyText(n).
 }
 function onChange(e){
 var t=e.target;
-if(t.id==='sortSelect'){state.sort=t.value;applyAndRender();return;}
+if(t.id==='sortSelect'){state.sort=t.value;applyAndRender();trk('sort',{extra:{sort:state.sort}});return;}
 if(t.dataset&&t.dataset.mchk!=null){
 var key=t.dataset.mchk,val=t.value,def=null;
 defsForCat().forEach(function(d){if(d.key===key)def=d;});
@@ -3320,7 +3325,38 @@ function ymGoal(name){try{if(window.ym)window.ym((typeof YM_ID==='number'?YM_ID:
 /* search — первое непустое срабатывание поиска за сессию (sessionStorage). */
 function ymSearchGoal(){if(_ymSearchFired)return;try{if(sessionStorage.getItem('ym.search')==='1'){_ymSearchFired=true;return;}}catch(e){}_ymSearchFired=true;try{sessionStorage.setItem('ym.search','1');}catch(e){}ymGoal('search');}
 /* click_contact — клик по контактам (Telegram/WhatsApp/MAX/VK, позвонить). */
-document.addEventListener('click',function(e){try{var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=String(a.getAttribute('href')||'').toLowerCase();var ok=(h.indexOf('tel:')===0)||(h.indexOf('wa.me')>=0)||(h.indexOf('whatsapp.com')>=0)||(h.indexOf('max.ru')>=0)||(h.indexOf('t.me/')>=0&&h.indexOf('t.me/share')<0)||(h.indexOf('vk.com/')>=0&&h.indexOf('share')<0)||(h.indexOf('vk.ru/')>=0);if(ok)ymGoal('click_contact');}catch(err){}},true);
+document.addEventListener('click',function(e){try{var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=String(a.getAttribute('href')||'').toLowerCase();var tgt='';if(h.indexOf('tel:')===0)tgt='tel';else if(h.indexOf('wa.me')>=0||h.indexOf('whatsapp.com')>=0)tgt='wa';else if(h.indexOf('max.ru')>=0)tgt='max';else if(h.indexOf('t.me/')>=0&&h.indexOf('t.me/share')<0)tgt='tg';else if((h.indexOf('vk.com/')>=0||h.indexOf('vk.ru/')>=0)&&h.indexOf('share')<0)tgt='vk';if(tgt){ymGoal('click_contact');trk('click_contact',{extra:{target:tgt}});}}catch(err){}},true);
+/* ================= Внутренняя статистика: POST /api/track (события приложения) =================
+   Не блокирует UI; при недоступном приёмнике молча пропускает. Анти-спам: одно и то же событие —
+   не чаще 1,2 с; ошибок (js_error/api_error) — не больше 5 за сессию. Поля: ev, src (gas|tg),
+   vid (deviceId), sid (sessionStorage uuid), wh, cat, art, q, res, page, ref, utm, extra, ts. */
+var TRACK_URL='https://185-244-172-156.sslip.io/api/track';
+var TRACK_SRC=/(^|\.)github\.io$/i.test(location.hostname)?'tg':'gas';
+var _trLast={};
+function trSid(){try{var s=sessionStorage.getItem('sp_sid');if(!s){s=uuid4();sessionStorage.setItem('sp_sid',s);}return s;}catch(e){return '';}}
+function trUtm(){try{var u=new URLSearchParams(location.search);var out=[];['utm_source','utm_medium','utm_campaign'].forEach(function(k){var v=u.get(k);if(v)out.push(k+'='+v);});return out.join('&');}catch(e){return '';}}
+function trErrCount(inc){try{var k='sp_tr_err',n=+(sessionStorage.getItem(k)||0);if(inc){if(n>=5)return n;n+=1;sessionStorage.setItem(k,String(n));}return n;}catch(e){return 0;}}
+function trk(ev,data){
+  try{
+    data=data||{};
+    var now=Date.now();
+    if(_trLast[ev]&&now-_trLast[ev]<1200)return;
+    _trLast[ev]=now;
+    if(ev==='js_error'||ev==='api_error'){if(trErrCount(false)>=5)return;trErrCount(true);}
+    var body={ev:ev,src:TRACK_SRC,vid:deviceId(),sid:trSid(),wh:state.warehouse||'',cat:state.cat||'all',
+      art:data.art||'',q:data.q||'',page:ymPageUrl(),ref:document.referrer||'',utm:trUtm(),
+      extra:data.extra||{},ts:now};
+    if(data.res!=null)body.res=data.res;
+    var json=JSON.stringify(body);
+    var sent=false;
+    try{
+      if(window.fetch){sent=true;fetch(TRACK_URL,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},body:json,keepalive:true}).catch(function(){});}
+    }catch(e){sent=false;}
+    if(!sent&&navigator.sendBeacon){try{navigator.sendBeacon(TRACK_URL,new Blob([json],{type:'application/json'}));}catch(e){}}
+  }catch(e){}
+}
+window.addEventListener('error',function(e){try{if(e&&e.message){trk('js_error',{extra:{msg:String(e.message).slice(0,300),url:String(e.filename||'').slice(0,400),line:e.lineno||0,col:e.colno||0}});}}catch(x){}},true);
+window.addEventListener('unhandledrejection',function(e){try{var r=e&&e.reason;var msg=(r&&(r.stack||r.message))?String(r.stack||r.message):String(r);trk('js_error',{extra:{msg:msg.slice(0,400),kind:'promise'}});}catch(x){}},true);
 function init(){
 document.documentElement.dataset.theme=state.theme==='dark'?'dark':'light';
 deviceId();
@@ -3330,14 +3366,14 @@ state._url=readUrl();
 /* Склад/категорию/поиск/сортировку применяем ДО первого запроса:
    иначе ?wh=vld грузил Балашиху и показывал «0 из 0». */
 if(state._url)applyUrlState(state._url);
-renderSkeleton();renderFooterSocs();bindEvents();syncControls();updateBadges();setWhUI();ymHit();
+renderSkeleton();renderFooterSocs();bindEvents();syncControls();updateBadges();setWhUI();ymHit();trk('visit',{extra:{ver:APP_VERSION}});
 if(GS_HISTORY&&typeof GS_HISTORY.setChangeHandler==='function'){try{GS_HISTORY.setChangeHandler(onHistoryChange);}catch(e){}}
 loadData(true);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.14';
+var APP_VERSION='1.2.15';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

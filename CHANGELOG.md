@@ -9,6 +9,19 @@
 
 ---
 
+## 1.2.15 (build 162) — 2026-12-25
+
+Внутренняя статистика: события приложения → `POST https://185-244-172-156.sslip.io/api/track`
+(JSON, keepalive; не блокирует UI, при недоступном приёмнике молча пропускает).
+
+- события: `visit`, `category` (категория и склад), `product_view`, `add_to_cart`,
+  `remove_from_cart`, `search` (q, res, extra.zero), `filter`, `sort`, `order_sent`, `click_contact`,
+  `js_error` (window.onerror + unhandledrejection), `api_error` (JSONP/fetch/загрузка/синхронизация);
+- поля: `ev`, `src` (gas|tg по hostname), `vid` (deviceId), `sid` (uuid в sessionStorage),
+  `wh`, `cat`, `art`, `q`, `res`, `page` (GAS — `__BOOT_PARAMS__.url`, Pages — location.href),
+  `ref`, `utm` (utm_source/medium/campaign), `extra`, `ts`;
+- анти-спам: одно событие не чаще 1,2 с; ошибок — не больше 5 за сессию.
+
 ## 1.2.14 (build 161) — 2026-12-25
 
 Два счётчика Яндекс.Метрики — свой на каждой витрине:

@@ -9,6 +9,16 @@
 
 ---
 
+## 1.2.17 (build 164) — 2026-12-25
+
+Telegram-приложение (mini-app): данные Telegram в событиях статистики:
+
+- в `<head>` подключён `https://telegram.org/js/telegram-web-app.js`;
+- из `window.Telegram.WebApp.initDataUnsafe` в каждое событие `/api/track` добавляются поля
+  `tg_id`, `tg_username`, `tg_first_name`, `tg_lang`, `tg_platform`, `start_param` (если есть);
+- вне Telegram (обычный браузер) — полей нет, события идут как раньше;
+- `initTelegram()` (ready/expand/disableVerticalSwipes/viewportChanged) вызывается, как и раньше.
+
 ## 1.2.16 (build 163) — 2026-12-25
 
 utm для статистики: в GAS берётся из публичного URL (`__BOOT_PARAMS__.url`), а не из

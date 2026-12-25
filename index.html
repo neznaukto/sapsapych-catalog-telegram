@@ -34,6 +34,7 @@
 var YM_ID=/(^|\.)github\.io$/i.test(location.hostname)?115748723:115734671;
 ym(YM_ID,'init',{defer:true,clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>
 <!-- /Yandex.Metrika counter -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Ccircle%20cx='100'%20cy='100'%20r='96'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='7'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='82'%20fill='%231D6B75'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='60'%20fill='%23ffffff'/%3E%3Cpath%20d='M48%2064q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cpath%20d='M48%20138q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cg%20transform='translate(120%2090)%20rotate(56)'%3E%3Cpath%20d='M0-82C10-64%2014-32%2014%2010C14%2048%208%2066%200%2072C-8%2066-14%2048-14%2010C-14-32-10-64%200-82Z'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='6'/%3E%3C/g%3E%3Cpath%20d='M60%20130C66%20100%2074%2072%2092%2050C96%2064%20104%2096%20128%20128C106%20132%2082%20132%2060%20130Z'%20fill='%231D6B75'%20stroke='%23ffffff'%20stroke-width='5'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(https://cdn.jsdelivr.net/fontsource/fonts/manrope:vf@latest/cyrillic-wght-normal.woff2) format('woff2-variations');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+20BD,U+2116}
@@ -3336,6 +3337,8 @@ var _trLast={};
 function trSid(){try{var s=sessionStorage.getItem('sp_sid');if(!s){s=uuid4();sessionStorage.setItem('sp_sid',s);}return s;}catch(e){return '';}}
 function trUtm(){try{var s=String(ymPageUrl()),i=s.indexOf('?');if(i<0)return '';var u=new URLSearchParams(s.slice(i+1).split('#')[0]);var out=[];['utm_source','utm_medium','utm_campaign'].forEach(function(k){var v=u.get(k);if(v)out.push(k+'='+v);});return out.join('&');}catch(e){return '';}}
 function trErrCount(inc){try{var k='sp_tr_err',n=+(sessionStorage.getItem(k)||0);if(inc){if(n>=5)return n;n+=1;sessionStorage.setItem(k,String(n));}return n;}catch(e){return 0;}}
+/* Данные Telegram WebApp (Mini App): initDataUnsafe — только внутри Telegram, вне его пусто. */
+function trTgData(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(!tg)return null;var u=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||null;var sp=(tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'';if(!u&&!sp)return null;var d={};if(u){if(u.id!=null)d.tg_id=u.id;if(u.username)d.tg_username=u.username;if(u.first_name)d.tg_first_name=u.first_name;if(u.language_code)d.tg_lang=u.language_code;}if(tg.platform)d.tg_platform=tg.platform;if(sp)d.start_param=sp;return d;}catch(e){return null;}}
 function trk(ev,data){
   try{
     data=data||{};
@@ -3347,6 +3350,7 @@ function trk(ev,data){
       art:data.art||'',q:data.q||'',page:ymPageUrl(),ref:document.referrer||'',utm:trUtm(),
       extra:data.extra||{},ts:now};
     if(data.res!=null)body.res=data.res;
+    var _tg=trTgData();if(_tg){for(var _k in _tg)body[_k]=_tg[_k];}
     var json=JSON.stringify(body);
     var sent=false;
     try{
@@ -3373,7 +3377,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.16';
+var APP_VERSION='1.2.17';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

@@ -9,6 +9,12 @@
 
 ---
 
+## 1.2.16 (build 163) — 2026-12-25
+
+utm для статистики: в GAS берётся из публичного URL (`__BOOT_PARAMS__.url`), а не из
+`location.search` iframe (там `?createOAuthDialog=true`) — теперь `utm_source/medium/campaign`
+попадают в событие на обеих площадках.
+
 ## 1.2.15 (build 162) — 2026-12-25
 
 Внутренняя статистика: события приложения → `POST https://185-244-172-156.sslip.io/api/track`

@@ -9,6 +9,12 @@
 
 ---
 
+## 1.2.12 (build 159) — 2026-12-25
+
+Превью товаров: мета-теги добавляются безопасно (`addMetaSafe_`, `try/catch` вокруг `addMetaTag`) —
+если Apps Script разрешает имя (`description`, `og:*`, `twitter:*`), тег попадает в `<head>`, иначе
+пропускается без падения страницы. Плюс `?metatest=1` — какие meta-имена разрешены.
+
 ## 1.2.11 (build 158) — 2026-12-25
 
 Фикс: `HtmlService.addMetaTag` разрешает только `viewport` — `description`/`og:*`/`twitter:*`

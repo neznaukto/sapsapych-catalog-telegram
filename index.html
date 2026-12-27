@@ -1114,8 +1114,6 @@ color-scheme:light;
 .wui .hb{cursor:pointer;border:1.5px solid var(--w-line);background:var(--w-sand);font-family:inherit}
 .wui button{font-family:inherit}
 .fav-head{grid-column:1/-1;width:100%;font-family:var(--font-disp);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);padding:4px 2px 0;margin-top:6px}
-.cart-mixed{background:var(--tint-amber-bg);border:1px solid #F0D9A6;border-radius:12px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
-.cart-mixed-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -2161,6 +2159,8 @@ function adoptProducts(items){
 /* Корзина и избранное общие для всех складов: товары других складов не теряем. */
 var others=state.products.filter(function(p){return p.wh!==state.warehouse;});
 state.products=items.concat(others);state.loading=false;state.dataError=null;
+/* корзина — товары только одного склада (как до 1.2.18): старые смешанные чистим до склада первой позиции */
+var _cw0=cartWh();if(_cw0)state.cart=state.cart.filter(function(it){var _p=findProduct(it.id);return (_p?_p.wh:(it.wh||''))===_cw0;});
 /* категории без товаров на этом складе не показываем — если выбрана такая, возвращаемся к «Все» */
 if(state.cat!=='all'&&!items.some(function(p){return p.cat===state.cat;})){state.cat='all';state.sub='all';state.cf={};}
 var prices=items.map(function(p){return p.price;});
@@ -2242,7 +2242,6 @@ function priceNarrowed(){return state.price[0]>state.bounds[0]||state.price[1]<s
 function cartWh(){if(!state.cart.length)return null;var p=findProduct(state.cart[0].id);return p?p.wh:(state.cart[0].wh||null);}
 function cartWhOf(it){var p=findProduct(it.id);return p?p.wh:(it.wh||'');}
 function cartWarehouses(){var o=[],seen={};state.cart.forEach(function(it){var w=cartWhOf(it);if(w&&!seen[w]){seen[w]=true;o.push(w);}});return o;}
-function cartMixedHTML(list){return '<div class="cart-mixed"><b>В корзине товары разных складов</b><span>Заявка оформляется по одному складу — оставьте товары одного склада:</span><div class="cart-mixed-btns">'+list.map(function(w){return '<button type="button" class="btn btn-ghost btn-sm" data-action="cart-keep-wh" data-wh="'+w+'">Оставить '+esc(WAREHOUSES[w].name)+'</button>';}).join('')+'</div></div>';}
 
 /* ================= Категорийные фильтры: UI ================= */
 function rangeGroupHTML(def){
@@ -2334,6 +2333,8 @@ function cartSavings(){return state.cart.reduce(function(s,it){var p=findProduct
 function cartSetQty(id,qty){var it=cartFind(id);if(it)it.qty=qty;else{var _p=findProduct(id);state.cart.push({id:id,qty:qty,wh:_p?_p.wh:'',price:_p?_p.price:0,name:_p?_p.name:'',art:_p?_p.art:''});}persistCart();updateBadges();}
 function addToCart(id,qty,btn){
 var p=findProduct(id);if(!p)return;
+var cw=cartWh();
+if(cw&&p.wh!==cw){toast('В корзине товары со склада '+WAREHOUSES[cw].name+'. Сначала завершите заявку или удалите их — и только потом добавляйте товары со склада '+WAREHOUSES[p.wh].name+'.','warn');return;}
 var cap=p.qty;if(cap<=0){toast('«'+p.name+'» сейчас нет в наличии.','warn');return;}
 var it=cartFind(id);var prev=it?it.qty:0;var next=clamp(prev+qty,1,cap);
 cartSetQty(id,next);
@@ -2607,7 +2608,7 @@ var opts=['tg','wa','max'].map(function(k){var on=cur===k;return '<label class="
 return '<div class="field"><span class="field-label">'+(pickup?'Куда прислать уведомление о готовности заказа':'Куда отправить договор')+'</span><div class="msg-pick" role="radiogroup" aria-label="Мессенджер">'+opts+'</div><div class="field-hint">'+(pickup?'Сообщим, что заказ готов к выдаче, в выбранный мессенджер на указанный номер.':'Договор и счёт отправим в выбранный мессенджер на указанный номер.')+'</div></div>';
 }
 function checkoutFormHTML(){
-var cw=cartWh()||state.warehouse;var _cwh=cartWarehouses();var pickupAllowed=_cwh.length===1&&_cwh[0]==='bal';
+var cw=cartWh()||state.warehouse;var pickupAllowed=cw==='bal';
 if(!pickupAllowed&&state.coMode==='pickup')state.coMode='delivery';
 var pickup=state.coMode==='pickup',c=state.coCache||{};
 var html='<form id="checkoutForm" class="co-form" novalidate><h4 style="margin:4px 0 12px">Оформление заявки</h4>'
@@ -2642,11 +2643,10 @@ updateBadges();
 if(state.lastOrder&&state.lastOrder.number){el.cartBody.innerHTML=successHTML(state.lastOrder);return;}
 if(state.lastOrder&&!state.lastOrder.number)state.lastOrder=null;
 if(state.dataError){el.cartBody.innerHTML='<div class="state-card"><div class="state-ic state-ic-coral">'+icon('alert')+'</div><h3>Каталог не загружен</h3><p>Заявки временно недоступны: цены и наличие не получены с сервера. Оформление включится сразу после загрузки каталога.</p><button class="btn btn-primary" data-action="reload-data">'+icon('refresh')+'Повторить загрузку</button></div>';return;}
-if(!state.cart.length){el.cartBody.innerHTML='<div class="state-card"><div class="state-ic state-ic-teal">'+icon('sup')+'</div><h3>Корзина пуста</h3><p>Добавьте товары из каталога. Корзина общая для всех складов; оптовая цена применяется автоматически.</p><button class="btn btn-primary" data-action="close-overlays">Перейти к каталогу</button></div>';return;}
+if(!state.cart.length){el.cartBody.innerHTML='<div class="state-card"><div class="state-ic state-ic-teal">'+icon('sup')+'</div><h3>Корзина пуста</h3><p>Добавьте товары из каталога. В одной заявке — товары только одного склада; оптовая цена применяется автоматически.</p><button class="btn btn-primary" data-action="close-overlays">Перейти к каталогу</button></div>';return;}
 var cw=cartWh(),units=cartUnits(),total=cartTotal(),save=cartSavings();
 var hasOpt=false;state.cart.forEach(function(it){var pp=findProduct(it.id);if(pp&&pp.opt)hasOpt=true;});
-var _whs=cartWarehouses(),_mixed=_whs.length>1;
-var summary='<div class="cart-summary"><div class="cs-row"><span>Позиций</span><b>'+state.cart.length+'</b></div><div class="cs-row"><span>Единиц товара</span><b>'+units+' шт</b></div>'+(save>0?'<div class="cs-row cs-save"><span>Оптовая выгода</span><b>−'+fmtPrice(save)+'</b></div>':'')+'<div class="cs-row cs-total"><span>Итого</span><b>'+fmtPrice(total)+'</b></div></div>'+(state.cartStep==='cart'&&_mixed?cartMixedHTML(_whs):'')+'<p class="cart-note">'+icon('pin')+(_mixed?('Товары из разных складов: '+_whs.map(function(w){return WAREHOUSES[w].name;}).join(', ')):('Все товары со склада '+WAREHOUSES[cw].name))+(hasOpt&&!_mixed?' · опт от '+whOptQty(cw)+' шт применяется автоматически':'')+'</p>';
+var summary='<div class="cart-summary"><div class="cs-row"><span>Позиций</span><b>'+state.cart.length+'</b></div><div class="cs-row"><span>Единиц товара</span><b>'+units+' шт</b></div>'+(save>0?'<div class="cs-row cs-save"><span>Оптовая выгода</span><b>−'+fmtPrice(save)+'</b></div>':'')+'<div class="cs-row cs-total"><span>Итого</span><b>'+fmtPrice(total)+'</b></div></div><p class="cart-note">'+icon('pin')+'Все товары со склада '+WAREHOUSES[cw].name+(hasOpt?' · опт от '+whOptQty(cw)+' шт применяется автоматически':'')+'</p>';
 if(state.cartStep==='form'){el.cartBody.innerHTML=summary+checkoutFormHTML();var ni=$('#coName');if(ni)setTimeout(function(){ni.focus();},50);}
 else{el.cartBody.innerHTML='<ul class="cart-list">'+state.cart.map(cartLineHTML).join('')+'</ul>'+summary+'<div class="cart-actions"><button class="btn btn-amber btn-block" data-action="checkout-open">'+icon('check')+'Оформить заявку</button><button class="btn btn-ghost btn-block" data-action="cart-clear">'+icon('trash')+'Очистить корзину</button></div>';}
 }
@@ -2827,7 +2827,6 @@ el.checkCard.innerHTML='<div class="check-head"><div class="check-ic">'+icon(una
 openOverlay(el.checkModal,'[data-action="check-phone"]');
 }
 function submitCheckout(form){
-if(cartWarehouses().length>1){toast('В корзине товары разных складов. Оставьте товары одного склада — и оформите заявку.','warn');return;}
 var pickup=state.coMode==='pickup';
 if(state.dataError){toast('Каталог не загружен — оформление недоступно. Нажмите «Повторить загрузку».','danger');return;}
 if(!state.cart.length){toast('Корзина пуста.','warn');return;}
@@ -3232,9 +3231,10 @@ if(key==='sub'){recomputeBounds();buildCatFilters();renderSubRow();}
 syncControls();refreshFacets();applyAndRender();break;
 }
 case 'th-sort':{var k=btn.dataset.sort;var t={name:['name-asc','name-desc'],price:['price-asc','price-desc']}[k];if(!t)break;state.sort=state.sort===t[0]?t[1]:t[0];syncControls();applyAndRender();break;}
-case 'bulk-add':{var added=0;getFiltered().forEach(function(p){if(!state.selected[p.id])return;if(p.qty>0){var it=cartFind(p.id);cartSetQty(p.id,clamp((it?it.qty:0)+1,1,p.qty));added++;}});
+case 'bulk-add':{var added=0,skipped=0,cw=cartWh();getFiltered().forEach(function(p){if(!state.selected[p.id])return;if(cw&&p.wh!==cw){skipped++;return;}if(p.qty>0){var it=cartFind(p.id);cartSetQty(p.id,clamp((it?it.qty:0)+1,1,p.qty));added++;}});
 if(added){toast(added+' '+plural(added,'позиция добавлена','позиции добавлены','позиций добавлено')+' в корзину.','success',{label:'Открыть',fn:openCart});el.cartBadge.classList.remove('bump');void el.cartBadge.offsetWidth;el.cartBadge.classList.add('bump');}
-if(!added)toast('Среди выбранных нет позиций в наличии.','warn');break;}
+if(skipped)toast(skipped+' '+plural(skipped,'позиция пропущена','позиции пропущены','позиций пропущено')+': в корзине товары другого склада.','warn');
+else if(!added)toast('Среди выбранных нет позиций в наличии.','warn');break;}
 case 'bulk-clear':state.selected={};state.selCount=0;renderResults();break;
 case 'load-more':state.limit+=PAGE_SIZE;renderResults();break;
 case 'open-product':openProduct(id);break;
@@ -3243,7 +3243,7 @@ case 'step':handleStep(btn);break;
 case 'add-cart':addToCart(id,readQty(btn,id),btn);break;
 case 'share':doShare(btn.dataset.net,id);break;
 case 'copy-art':{var art=btn.dataset.art;copyText(art).then(function(ok){toast(ok?'Артикул '+art+' скопирован.':'Артикул: '+art,ok?'success':'info');});break;}
-case 'co-mode':{var mode=btn.dataset.mode;if(mode===state.coMode)break;if(mode==='pickup'&&!(cartWarehouses().length===1&&cartWarehouses()[0]==='bal')){var cw=cartWh();toast(cw==='kt'?'Самовывоз доступен только со склада Балашиха. Со склада Москва(Котельники) — только доставка.':'Самовывоз доступен только со склада Балашиха. Во Владивостоке — только доставка.','warn');break;}state.coCache=readCoForm();state.coMode=mode;renderCart();break;}
+case 'co-mode':{var mode=btn.dataset.mode;if(mode===state.coMode)break;if(mode==='pickup'&&cartWh()!=='bal'){var cw=cartWh();toast(cw==='kt'?'Самовывоз доступен только со склада Балашиха. Со склада Москва(Котельники) — только доставка.':'Самовывоз доступен только со склада Балашиха. Во Владивостоке — только доставка.','warn');break;}state.coCache=readCoForm();state.coMode=mode;renderCart();break;}
 case 'pick-date':{var input=$('#coDate');if(input)input.value=btn.dataset.date;$$('.date-chip',el.cartBody).forEach(function(c){c.classList.toggle('active',c===btn);});var fd=btn.closest('.field');if(fd)fd.classList.remove('invalid');break;}
 case 'close-overlays':closeAllDrawers();break;
 case 'open-lightbox':openLightbox(id);break;
@@ -3254,11 +3254,10 @@ case 'cart-remove':{var idx=-1,item=null;state.cart.forEach(function(it,i){if(it
 state.cart.splice(idx,1);persistCart();renderCart();updateBadges();
 var p=findProduct(id);
 trk('remove_from_cart',{art:p?p.art:''});
-toast('«'+(p?p.name:id)+'» убран из корзины.','info',{label:'Вернуть',fn:function(){state.cart.splice(Math.min(idx,state.cart.length),0,item);persistCart();updateBadges();if(el.cartDrawer.classList.contains('open'))renderCart();}});break;}
+toast('«'+(p?p.name:id)+'» убран из корзины.','info',{label:'Вернуть',fn:function(){var cw2=cartWh();if(cw2&&p&&p.wh!==cw2){toast('Нельзя вернуть: в корзине товары со склада '+WAREHOUSES[cw2].name+'.','warn');return;}state.cart.splice(Math.min(idx,state.cart.length),0,item);persistCart();updateBadges();if(el.cartDrawer.classList.contains('open'))renderCart();}});break;}
 case 'cart-clear':{var backup=state.cart.slice();state.cart=[];persistCart();renderCart();updateBadges();trk('remove_from_cart',{extra:{all:true,n:backup.length}});
-toast('Корзина очищена.','info',{label:'Вернуть',fn:function(){state.cart=backup;persistCart();updateBadges();if(el.cartDrawer.classList.contains('open'))renderCart();}});break;}
-case 'checkout-open':if(cartWarehouses().length>1){toast('В корзине товары разных складов. Оставьте товары одного склада — и оформите заявку.','warn');break;}state.cartStep='form';renderCart();break;
-case 'cart-keep-wh':{var kw=btn.dataset.wh;state.cart=state.cart.filter(function(it){return cartWhOf(it)===kw;});persistCart();renderCart();updateBadges();break;}
+toast('Корзина очищена.','info',{label:'Вернуть',fn:function(){var cw2=cartWh();if(cw2&&backup.some(function(it){var pp=findProduct(it.id);return pp&&pp.wh!==cw2;})){toast('Нельзя вернуть: в корзине товары другого склада.','warn');return;}state.cart=backup;persistCart();updateBadges();if(el.cartDrawer.classList.contains('open'))renderCart();}});break;}
+case 'checkout-open':state.cartStep='form';renderCart();break;
 case 'checkout-back':state.coCache=readCoForm();state.cartStep='cart';renderCart();break;
 case 'order-new':state.lastOrder=null;state.cartStep='cart';state.coCache={};state.coMode='delivery';renderCart();break;
 case 'order-spec':exportOrder();break;
@@ -3408,7 +3407,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.18';
+var APP_VERSION='1.2.19';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

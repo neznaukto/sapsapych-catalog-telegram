@@ -2509,6 +2509,8 @@ function closeAllDrawers(){var wasProd=el.productDrawer.classList.contains('open
 
 /* ================= Панель товара ================= */
 var TG_APP_USER='SupSupich_app',TG_APP_NAME='catalog';
+/* Открыто внутри Telegram (mini app)? Вне Telegram — false. */
+function inTelegram(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(!tg)return false;var u=tg.initDataUnsafe&&(tg.initDataUnsafe.user||tg.initDataUnsafe.start_param)||tg.initData;return !!u;}catch(e){return false;}}
 function artKey(s){return String(s||'').replace(/[^A-Za-z0-9]/g,'').toLowerCase();}
 /* Ссылка «Поделиться» в Telegram — мини-апп: t.me/SupSupich_app/catalog?startapp=<склад>_<код> */
 function miniAppLink(p){var tok=(p&&p.wh)||state.warehouse||'vld';var a=p&&(p.art||p.code);var parts=[tok];if(a)parts.push(String(a).replace(/[^A-Za-z0-9]/g,''));return 'https://t.me/'+TG_APP_USER+'/'+TG_APP_NAME+'?startapp='+encodeURIComponent(parts.join('_'));}
@@ -2539,7 +2541,7 @@ if(net==='tg')url='https://t.me/share/url?url='+encodeURIComponent(miniAppLink(p
 else if(net==='wa')url='https://api.whatsapp.com/send?text='+encodeURIComponent(text+' '+link);
 else if(net==='vk')url='https://vk.com/share.php?url='+encodeURIComponent(link)+'&title='+encodeURIComponent(text);
 else if(net==='max'||net==='copy'){copyText(link).then(function(ok){toast(ok?(net==='max'?'Ссылка скопирована — отправьте её в MAX.':'Ссылка на товар скопирована.'):'Ссылка: '+link,ok?'success':'info');});return;}
-else if(net==='native'){try{navigator.share({title:p.name,text:text,url:link}).catch(function(){});}catch(e){}return;}
+else if(net==='native'){var _nu=inTelegram()?miniAppLink(p):link;try{navigator.share({title:p.name,text:text,url:_nu}).catch(function(){});}catch(e){}return;}
 if(url){var w=window.open(url,'_blank','noopener');if(!w)copyText(link).then(function(){toast('Всплывающее окно заблокировано — ссылка скопирована.','info');});}
 }
 function renderProductDrawer(p){
@@ -3431,7 +3433,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.21';
+var APP_VERSION='1.2.22';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};

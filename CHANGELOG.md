@@ -9,6 +9,15 @@
 
 ---
 
+## 1.2.22 (build 169) — 2026-12-28
+
+Кнопка «Поделиться…» (`navigator.share`) внутри Telegram тоже отдаёт мини-апп-ссылку:
+
+- `doShare('native')`: если приложение открыто в Telegram (`inTelegram()` — `Telegram.WebApp`,
+  `initDataUnsafe.user`/`start_param` или `initData`) — url = `https://t.me/SupSupich_app/catalog?startapp=<wh>_<код>`,
+  иначе (обычный браузер) — прежняя веб-ссылка `…?art=…`;
+- кнопка Telegram — мини-апп ссылка (как в 1.2.21), «Копировать ссылку»/MAX/WhatsApp/VK — веб-ссылка.
+
 ## 1.2.21 (build 168) — 2026-12-28
 
 Ссылка «Поделиться» в Telegram — на мини-приложение:

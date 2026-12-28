@@ -9,6 +9,12 @@
 
 ---
 
+## 1.2.24 (build 171) — 2026-12-28
+
+`doGet` (GAS): `window.__BOOT_PARAMS__` вставляется в начало `<head>` (раньше — перед `</head>`), поэтому
+ранний beacon `app_boot` уже видит публичный URL `/exec?…` в поле `page` (а не адрес iframe
+`googleusercontent.com/userCodeAppPanel`). Прочие события и логика не изменились.
+
 ## 1.2.23 (build 170) — 2026-12-28
 
 Белый экран GAS (ссылки из Авито):

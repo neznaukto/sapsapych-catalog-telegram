@@ -9,6 +9,18 @@
 
 ---
 
+## 1.2.21 (build 168) — 2026-12-28
+
+Ссылка «Поделиться» в Telegram — на мини-приложение:
+
+- `doShare('tg')` теперь открывает Telegram с ссылкой `https://t.me/SupSupich_app/catalog?startapp=<склад>_<код>`
+  (склад — текущий ключ `p.wh`: bal/vld/kt; код — артикул, нормализованный до [A-Za-z0-9]);
+  остальные сети и «Копировать ссылку» — прежняя веб-ссылка `…?art=`;
+- приложение разбирает `startparam`: `Telegram.WebApp.initDataUnsafe.start_param`, `?startapp=`, `#startapp=`,
+  `#tgWebAppStartParam=`, `#tgWebAppData=…start_param=…` — ставит склад (алиасы) и открывает карточку
+  товара после загрузки (артикул сравнивается и без учёта дефисов); не найден — просто склад/каталог;
+- `doGet`: `startapp` добавлен в boot-параметры (GAS: `/exec?startapp=…`).
+
 ## 1.2.20 (build 167) — 2026-12-28
 
 Москва (лист «Сапборды» таблицы 1TPoQrrNpEiBn9g3142FHGstWWB76WKyom_MBZ28_J8I): заполнен столбец

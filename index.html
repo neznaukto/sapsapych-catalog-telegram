@@ -28,13 +28,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="sp-version" content="1.2.23">
 <title>Склад Владивосток — САПСАПЫЧ КАТАЛОГ</title>
+
+<script>
+/* Ранняя диагностика (ES5, в самом начале head; работает, даже если основной скрипт не запустился):
+   app_boot (старт), app_error (ошибки), app_stuck (watchdog через 12 с), app_ready (первая отрисовка — из приложения). */
+(function(){
+var w=window,T0=Date.now();
+try{w.__spBootT=T0;w.__spDiag={jsonp:0,fetch:0,err:0,lastReq:'',lastErr:''};}catch(e){}
+var VER='1.2.23';
+function host(){try{return String(location.hostname||'').toLowerCase();}catch(e){return '';}}
+function srcid(){return /(^|\.)github\.io$/.test(host())?'tg':'gas';}
+function pageUrl(){try{if(w.__BOOT_PARAMS__&&w.__BOOT_PARAMS__.url)return String(w.__BOOT_PARAMS__.url);}catch(e){}try{return String(location.href||'');}catch(e){return '';}}
+function uuid(){try{if(w.crypto&&w.crypto.randomUUID)return w.crypto.randomUUID();}catch(e){}var s='',i;for(i=0;i<32;i++)s+=(Math.floor(Math.random()*16)).toString(16);return s;}
+function sid(){try{var s=sessionStorage.getItem('sp_sid');if(!s){s=uuid();sessionStorage.setItem('sp_sid',s);}return s;}catch(e){return '';}}
+function vid(){try{return localStorage.getItem('sp_device')||'';}catch(e){return '';}}
+function errCount(inc){try{var k='sp_app_err',n=+(sessionStorage.getItem(k)||0);if(inc){if(n>=5)return n;n+=1;sessionStorage.setItem(k,String(n));}return n;}catch(e){return 0;}}
+function send(ev,extra){
+ try{
+  var body={ev:ev,src:srcid(),vid:vid(),sid:sid(),wh:'',cat:'all',art:'',q:'',page:pageUrl(),ref:(document.referrer||''),utm:'',extra:extra||{},ts:Date.now()};
+  var json=JSON.stringify(body),U='https://185-244-172-156.sslip.io/api/track',sent=false;
+  try{if(w.fetch){w.fetch(U,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},body:json,keepalive:true}).catch(function(){});sent=true;}}catch(e){}
+  if(!sent&&navigator.sendBeacon){try{navigator.sendBeacon(U,new Blob([json],{type:'application/json'}));}catch(e){}}
+ }catch(e){}
+}
+w.__spSend=send;
+w.__spReq=function(l){try{var d=w.__spDiag;d.jsonp=(d.jsonp||0)+1;d.lastReq=String(l||'');}catch(e){}};
+w.__spReqErr=function(l){try{var d=w.__spDiag;d.err=(d.err||0)+1;d.lastErr=String(l||'');}catch(e){}};
+try{
+ var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||null;
+ send('app_boot',{ver:VER,ua:String(navigator.userAgent||''),platform:String(navigator.platform||''),lang:String(navigator.language||''),dpr:(w.devicePixelRatio||1),screenWH:(w.screen?(w.screen.width+'x'+w.screen.height):''),conn:(c&&c.effectiveType)||'',down:(c&&c.downlink!=null)?c.downlink:null,rtt:(c&&c.rtt!=null)?c.rtt:null,hw:(navigator.hardwareConcurrency||null),mem:(navigator.deviceMemory||null),iframe:(w.self!==w.top?'1':'0'),cookies:(navigator.cookieEnabled?1:0),ref:(document.referrer||'')});
+}catch(e){}
+w.onerror=function(msg,src,line,col,err){
+ try{var d=w.__spDiag;d.err=(d.err||0)+1;d.lastErr=String(msg||'');if(errCount(false)>=5)return false;errCount(true);
+  send('app_error',{kind:'onerror',msg:String(msg||'').slice(0,300),source:String(src||'').slice(0,300),line:line||0,col:col||0,ua:String(navigator.userAgent||''),ready:document.readyState,spent:(Date.now()-(w.__spBootT||T0))});
+ }catch(e){}
+ return false;
+};
+try{w.addEventListener('unhandledrejection',function(e){try{var r=e&&e.reason;var msg=(r&&(r.stack||r.message))?String(r.stack||r.message):String(r);var d=w.__spDiag;d.err=(d.err||0)+1;d.lastErr=msg.slice(0,200);if(errCount(false)>=5)return;errCount(true);send('app_error',{kind:'promise',msg:msg.slice(0,300),ua:String(navigator.userAgent||''),ready:document.readyState,spent:(Date.now()-(w.__spBootT||T0))});}catch(x){}},true);}catch(e){}
+function fallback(){
+ try{
+  if(document.getElementById('spFallback'))return;
+  var box=document.createElement('div');box.id='spFallback';
+  box.setAttribute('style','position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#ffffff;color:#132A31;font:15px/1.5 Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center');
+  var inner=document.createElement('div');
+  inner.innerHTML='<div style="font:700 18px/1.3 Arial,Helvetica,sans-serif;margin-bottom:10px">Не удалось загрузить каталог</div><div style="margin-bottom:16px">Проверьте интернет и нажмите «Обновить». Если не откроется — напишите нам в Telegram.</div>';
+  var b=document.createElement('button');b.type='button';b.textContent='Обновить';b.setAttribute('style','display:inline-block;margin:0 6px 10px;padding:10px 18px;border:0;border-radius:10px;background:#0F6E78;color:#fff;font:700 14px Arial,Helvetica,sans-serif;cursor:pointer');
+  b.onclick=function(){try{location.reload();}catch(e){}};
+  var a=document.createElement('a');a.href='https://t.me/supsupich';a.target='_blank';a.rel='noopener';a.textContent='Написать в Telegram';a.setAttribute('style','display:inline-block;margin:0 6px 10px;padding:10px 16px;border:1px solid #CFC8B8;border-radius:10px;color:#132A31;text-decoration:none;font:700 14px Arial,Helvetica,sans-serif');
+  inner.appendChild(b);inner.appendChild(a);box.appendChild(inner);
+  (document.body||document.documentElement).appendChild(box);
+ }catch(e){}
+}
+setTimeout(function(){
+ try{
+  if(w.__appReady)return;
+  var d=w.__spDiag||{};
+  send('app_stuck',{ver:VER,readyState:document.readyState,hasGrid:!!document.getElementById('grid'),cards:(document.querySelectorAll('#grid .card')||[]).length,dom:(document.getElementsByTagName('*')||[]).length,jsonp:(d.jsonp||0),err:(d.err||0),lastReq:(d.lastReq||''),lastErr:(d.lastErr||''),spent:(Date.now()-(w.__spBootT||T0))});
+  var _de=document.getElementById('dataError');if(_de&&!_de.hidden)return;
+  var l=document.getElementById('loader');
+  var lVisible=l&&!(l.hidden)&&!(/done/.test(l.className||''))&&l.style.display!=='none';
+  if(!lVisible)fallback();
+ }catch(e){}
+},12000);
+})();
+</script>
 <!-- Yandex.Metrika counter -->
 <script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
 var YM_ID=/(^|\.)github\.io$/i.test(location.hostname)?115748723:115734671;
 ym(YM_ID,'init',{defer:true,clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>
 <!-- /Yandex.Metrika counter -->
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script async src="https://telegram.org/js/telegram-web-app.js" onload="try{if(typeof initTelegram==='function')initTelegram();}catch(e){}"></script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Ccircle%20cx='100'%20cy='100'%20r='96'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='7'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='82'%20fill='%231D6B75'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='60'%20fill='%23ffffff'/%3E%3Cpath%20d='M48%2064q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cpath%20d='M48%20138q8-6%2016%200t16%200t16%200t16%200t16%200'%20fill='none'%20stroke='%231D6B75'%20stroke-width='4'/%3E%3Cg%20transform='translate(120%2090)%20rotate(56)'%3E%3Cpath%20d='M0-82C10-64%2014-32%2014%2010C14%2048%208%2066%200%2072C-8%2066-14%2048-14%2010C-14-32-10-64%200-82Z'%20fill='%23ffffff'%20stroke='%231D6B75'%20stroke-width='6'/%3E%3C/g%3E%3Cpath%20d='M60%20130C66%20100%2074%2072%2092%2050C96%2064%20104%2096%20128%20128C106%20132%2082%20132%2060%20130Z'%20fill='%231D6B75'%20stroke='%23ffffff'%20stroke-width='5'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(https://cdn.jsdelivr.net/fontsource/fonts/manrope:vf@latest/cyrillic-wght-normal.woff2) format('woff2-variations');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+20BD,U+2116}
@@ -1117,7 +1182,7 @@ color-scheme:light;
 </style>
 </head>
 <body>
-<noscript><div><img src="https://mc.yandex.ru/watch/115748723" style="position:absolute;left:-9999px;" alt=""/></div></noscript>
+<noscript><div style="max-width:560px;margin:40px auto;padding:0 16px;font:16px/1.45 Arial,Helvetica,sans-serif;color:#132A31"><b>Не удалось загрузить каталог</b><br>Для работы приложения нужен JavaScript — включите его в браузере и обновите страницу. Или напишите нам в <a href="https://t.me/supsupich" target="_blank" rel="noopener">Telegram</a>.</div><div><img src="https://mc.yandex.ru/watch/115748723" style="position:absolute;left:-9999px;" alt=""/></div></noscript>
 
 <svg class="sprite" aria-hidden="true" focusable="false">
 <defs>
@@ -1389,7 +1454,7 @@ color-scheme:light;
 <h3>Каталог не загрузился</h3>
 <p id="dataErrorText">Сервер не отдал данные о товарах. Ничего не подставлено — показываем как есть, без выдуманных позиций.</p>
 <p>Оформление заявки в это время недоступно, чтобы не принять заказ на несуществующий товар. Проверьте связь и повторите.</p>
-<div class="state-actions"><button class="btn btn-primary" data-action="reload-data"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg> Повторить загрузку</button></div>
+<div class="state-actions"><button class="btn btn-primary" data-action="reload-data"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg> Повторить загрузку</button><a class="btn btn-ghost" href="https://t.me/supsupich" target="_blank" rel="noopener">Написать в Telegram</a></div>
 </div>
 </div>
 <div class="more-row"><button class="btn btn-ghost btn-more" id="loadMoreBtn" data-action="load-more" hidden>Показать ещё</button></div>
@@ -1585,20 +1650,22 @@ for(k in params){if(Object.prototype.hasOwnProperty.call(params,k)&&params[k]!=n
 return DATA_URL+(DATA_URL.indexOf('?')>-1?'&':'?')+parts.join('&');
 }
 function fetchJSONP(params){
+try{if(window.__spReq)window.__spReq('jsonp:'+((params&&params.api)||'')+(params&&params.w?'&w='+params.w:''));}catch(_e){}
 return new Promise(function(res,rej){
 var cb='__sapcb_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
 var s=document.createElement('script'),done=false;
-var t=setTimeout(function(){if(done)return;done=true;cleanup();trk('api_error',{extra:{what:(params&&params.api)||'jsonp',err:'timeout'}});rej(new Error('timeout'));},LIVE_TIMEOUT);
+var t=setTimeout(function(){if(done)return;done=true;cleanup();try{if(window.__spReqErr)window.__spReqErr('jsonp:timeout');}catch(_e){}trk('api_error',{extra:{what:(params&&params.api)||'jsonp',err:'timeout'}});rej(new Error('timeout'));},LIVE_TIMEOUT);
 function cleanup(){clearTimeout(t);/* поздний ответ не должен падать с «cb is not defined» */if(window[cb]){window[cb]=function(){};setTimeout(function(){try{delete window[cb];}catch(e){window[cb]=undefined;}},60000);}if(s.parentNode)s.parentNode.removeChild(s);}
 window[cb]=function(data){if(done)return;done=true;cleanup();res(data);};
-s.onerror=function(){if(done)return;done=true;cleanup();trk('api_error',{extra:{what:(params&&params.api)||'jsonp',err:'network'}});rej(new Error('network'));};
+s.onerror=function(){if(done)return;done=true;cleanup();try{if(window.__spReqErr)window.__spReqErr('jsonp:network');}catch(_e){}trk('api_error',{extra:{what:(params&&params.api)||'jsonp',err:'network'}});rej(new Error('network'));};
 s.src=apiQuery(params||{})+'&cb='+cb+'&_='+Date.now();
 document.head.appendChild(s);
 });
 }
 function fetchJSON(params){
+try{if(window.__spReq)window.__spReq('fetch:'+((params&&params.api)||'')+(params&&params.w?'&w='+params.w:''));}catch(_e){}
 return fetch(apiQuery(params||{})+'&_='+Date.now(),{cache:'no-store'})
-.then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+.then(function(r){if(!r.ok){try{if(window.__spReqErr)window.__spReqErr('fetch:HTTP '+r.status);}catch(_e){}throw new Error('HTTP '+r.status);}return r.text();})
 .then(function(txt){try{return JSON.parse(txt);}catch(e){var m=txt.match(/^[^(]*\(([\s\S]*)\)\s*;?\s*$/);if(m)return JSON.parse(m[1]);throw new Error('bad-json');}});
 }
 function fetchLive(params){return fetchJSONP(params||{}).catch(function(){return fetchJSON(params||{});});}
@@ -2182,6 +2249,7 @@ el.filtersSk.hidden=true;el.filtersReal.hidden=false;
 buildCatFilters();renderSubRow();renderChips();renderSavedViews();renderStats();syncControls();renderResults();updateBadges();setWhUI();
 if(!state._deep){state._deep=true;checkDeepLink();}else if(state._art){tryOpenArt();}
 queueUrl();
+if(!window.__appReady){window.__appReady=true;try{if(window.__spSend)window.__spSend('app_ready',{ver:((document.querySelector('meta[name="sp-version"]')||{}).content||''),ms:(Date.now()-(window.__spBootT||Date.now())),wh:state.warehouse,products:items.length,jsonp:((window.__spDiag||{}).jsonp||0)});}catch(e){}}
 }
 function applyUrlState(o){
 if(o.wh)state.warehouse=o.wh;
@@ -3433,7 +3501,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='1.2.22';
+var APP_VERSION='1.2.23';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};
@@ -3693,7 +3761,7 @@ try{document.documentElement.style.setProperty('--win-vh',window.innerHeight+'px
 function initTelegram(){
 try{
 var tg=window.Telegram&&window.Telegram.WebApp;
-if(!tg)return;
+if(!tg){if(!initTelegram._n||initTelegram._n<40){initTelegram._n=(initTelegram._n||0)+1;setTimeout(initTelegram,300);}return;}
 if(tg.ready)tg.ready();
 if(tg.expand)tg.expand();
 if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();

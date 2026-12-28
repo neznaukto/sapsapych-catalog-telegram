@@ -9,6 +9,22 @@
 
 ---
 
+## 1.2.23 (build 170) — 2026-12-28
+
+Белый экран GAS (ссылки из Авито):
+
+- `telegram-web-app.js` был **блокирующим** `<script>` в `<head>` — при недоступном/медленном
+  telegram.org страница висела в `loading` (body не парсился → белый экран). Теперь `async`;
+  `initTelegram()` ретраит, пока SDK не появится;
+- ранняя диагностика (ES5, начало `<head>`): `app_boot` (UA, platform, lang, dpr, экран, сеть,
+  hardware/memory, iframe, cookies, версия), `app_error` (`window.onerror` + `unhandledrejection`,
+  до 5 за сессию), watchdog через 12 с → `app_stuck` (readyState, jsonp-счётчик/ошибки, #grid, карточки,
+  DOM), `app_ready` (после первой отрисовки, ms) — в `/api/track` (fetch keepalive + sendBeacon fallback);
+- экран-заглушка «Не удалось загрузить каталог» + «Обновить» + Telegram, если через 12 с приложение
+  не поднялось (например, body не отрисован); в `dataError` добавлена ссылка «Написать в Telegram»;
+- `<noscript>` — понятное сообщение вместо пустого экрана;
+- в `check.mjs`/`build.mjs` — `<meta name="sp-version">` (совпадает с VERSION).
+
 ## 1.2.22 (build 169) — 2026-12-28
 
 Кнопка «Поделиться…» (`navigator.share`) внутри Telegram тоже отдаёт мини-апп-ссылку:
